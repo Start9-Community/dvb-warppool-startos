@@ -9,7 +9,7 @@ export const manifest = setupManifest({
     'https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/packaging/startos',
   upstreamRepo: 'https://git.warppool.org/dvb-projekt/dvb-WarpPool',
   marketingUrl: 'https://warppool.org',
-  donationUrl: null,
+  donationUrl: 'https://warppool.org/donate/',
   description: { short, long },
   volumes: ['main'],
   images: {
