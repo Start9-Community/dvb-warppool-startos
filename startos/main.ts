@@ -1,0 +1,209 @@
+import { manifest as bitcoinManifest } from 'bitcoin-core-startos/startos/manifest'
+import { rpcCookieName, rpcVolumeId } from 'bitcoin-core-startos/startos/utils'
+import { dependencies } from './dependencies'
+import { configToml } from './fileModels/config.toml'
+import { storeJson } from './fileModels/store.json'
+import { i18n } from './i18n'
+import {
+  mainHostId,
+  stratumInterfaceId,
+  stratumTlsInterfaceId,
+  sv2InterfaceId,
+} from './interfaces'
+import { sdk } from './sdk'
+import {
+  apiPort,
+  bitcoindIpcMountpoint,
+  bitcoindIpcSocketName,
+  bitcoindIpcSubpath,
+  bitcoindMountpoint,
+  configDir,
+  configPath,
+  dataDir,
+  getBitcoindBridge,
+  secretsPath,
+  stratumPort,
+  stratumTlsPort,
+  sv2Port,
+  uiPort,
+  volumeMountpoint,
+} from './utils'
+
+export const main = sdk.setupMain(async ({ effects }) => {
+  console.info(i18n('Starting dvb-WarpPool!'))
+
+  const depResult = await dependencies.check(effects)
+  depResult.throwIfNotSatisfied()
+
+  const bitcoind = await getBitcoindBridge(effects)
+  if (!bitcoind)
+    throw new Error(
+      i18n(
+        'Bitcoin is not yet reachable on the internal network. Ensure it is installed and running.',
+      ),
+    )
+
+  // restart the pool when the payout address is set or changed
+  const payoutAddress = await configToml
+    .read((c) => c.mining?.payout_address)
+    .const(effects)
+  if (!payoutAddress)
+    throw new Error(
+      i18n('No payout address yet. Run the action "Set Payout Address".'),
+    )
+
+  // restart the pool (with or without the IPC mount) when the choice changes
+  const useIpc = (await storeJson.read((s) => s.useIpc).const(effects)) ?? false
+
+  // Where the node is. Written on every start, because StartOS may assign
+  // Bitcoin other bridge ports; the rest of config.toml is left alone.
+  const node = {
+    rpc_url: `http://${bitcoind.rpc}`,
+    rpc_cookie_path: `${bitcoindMountpoint}/${rpcCookieName}`,
+    zmq_hashblock_addr: `tcp://${bitcoind.zmq}`,
+    zmq_rawblock_addr: `tcp://${bitcoind.zmq}`,
+  }
+  const currentNode = await configToml.read((c) => c.node).once()
+  if (
+    (Object.keys(node) as (keyof typeof node)[]).some(
+      (k) => currentNode?.[k] !== node[k],
+    )
+  )
+    await configToml.merge(effects, { node })
+
+  // The ports miners really have to use. StartOS hands out the preferred
+  // port (3333, 3334, 18336) unless another service holds it; the pool shows
+  // these in its "Connect" dialog instead of its own listen ports. A change
+  // restarts the pool, which is rare and re-reads everything.
+  const advertised = await sdk.host
+    .getOwn(effects, mainHostId, (host) => {
+      const lanPort = (internalPort: number, interfaceId: string) =>
+        host?.bindings[internalPort]?.interfaces[
+          interfaceId
+        ]?.addressInfo?.nonLocal
+          .filter({ visibility: 'private' })
+          .format('hostname-info')
+          .find(({ port }) => port !== null)?.port ?? null
+      return {
+        stratum: lanPort(stratumPort, stratumInterfaceId),
+        stratumTls: lanPort(stratumTlsPort, stratumTlsInterfaceId),
+        sv2: lanPort(sv2Port, sv2InterfaceId),
+      }
+    })
+    .const()
+
+  let mounts = sdk.Mounts.of()
+    .mountVolume({
+      volumeId: 'main',
+      subpath: null,
+      mountpoint: volumeMountpoint,
+      readonly: false,
+    })
+    // Bitcoin's `public` volume holds only what it publishes for dependents
+    // (the RPC cookie). WarpPool re-reads the cookie on every request, so a
+    // Bitcoin restart needs no pool restart.
+    .mountDependency<typeof bitcoinManifest>({
+      dependencyId: 'bitcoind',
+      volumeId: rpcVolumeId,
+      subpath: null,
+      mountpoint: bitcoindMountpoint,
+      readonly: true,
+    })
+  // Only on request: the `ipc` directory of Bitcoin's data volume, read-only.
+  // It holds nothing but the IPC socket; the rest of the volume stays out.
+  if (useIpc)
+    mounts = mounts.mountDependency<typeof bitcoinManifest>({
+      dependencyId: 'bitcoind',
+      volumeId: 'main',
+      subpath: bitcoindIpcSubpath,
+      mountpoint: bitcoindIpcMountpoint,
+      readonly: true,
+    })
+
+  const sub = await sdk.SubContainer.of(
+    effects,
+    { imageId: 'warppool' },
+    mounts,
+    'warppool-sub',
+  )
+
+  const env: Record<string, string> = {
+    DVB_WARPPOOL_DEPLOY: 'docker',
+    // `auto` probes the IPC socket once at start and uses GBT + ZMQ when
+    // there is none or it does not answer
+    DVB_WARPPOOL_TEMPLATE_SOURCE: 'auto',
+    DVB_WARPPOOL_STRATUM_TLS_LISTEN: `0.0.0.0:${stratumTlsPort}`,
+    DVB_WARPPOOL_SV2_LISTEN: `0.0.0.0:${sv2Port}`,
+    DVB_WARPPOOL_API_READONLY_LISTEN: `0.0.0.0:${apiPort}`,
+    RUST_LOG: 'info,warppool=info',
+  }
+  if (useIpc) {
+    env.DVB_WARPPOOL_BITCOIN_DATA_MOUNT = bitcoindIpcMountpoint
+    env.APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH = bitcoindIpcSocketName
+  }
+  if (advertised?.stratum)
+    env.DVB_WARPPOOL_ADVERTISED_STRATUM_PORT = `${advertised.stratum}`
+  if (advertised?.stratumTls)
+    env.DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT = `${advertised.stratumTls}`
+  if (advertised?.sv2)
+    env.DVB_WARPPOOL_ADVERTISED_SV2_PORT = `${advertised.sv2}`
+
+  return sdk.Daemons.of(effects)
+    .addOneshot('prepare', {
+      subcontainer: sub,
+      exec: {
+        command: ['mkdir', '-p', configDir, dataDir],
+        user: 'root',
+      },
+      requires: [],
+    })
+    .addDaemon('primary', {
+      subcontainer: sub,
+      exec: {
+        command: [
+          'dvb-warppool-daemon',
+          '--config',
+          configPath,
+          '--secrets',
+          secretsPath,
+          '--data-dir',
+          dataDir,
+          '--ui-dir',
+          '/opt/dvb-warppool/ui',
+          '--stratum-listen',
+          `0.0.0.0:${stratumPort}`,
+          '--api-listen',
+          `0.0.0.0:${uiPort}`,
+        ],
+        env,
+        // Not the image's `warppool` user: Bitcoin's RPC cookie on its
+        // `public` volume is readable by root only, and the package's file
+        // models write config.toml and secrets.toml as root. The service's
+        // container is unprivileged, so this root is not the server's.
+        user: 'root',
+        // the daemon flushes its database and says goodbye to the miners
+        sigtermTimeout: 60_000,
+      },
+      ready: {
+        display: i18n('Stratum Server'),
+        gracePeriod: 30_000,
+        fn: () =>
+          sdk.healthCheck.checkPortListening(effects, stratumPort, {
+            successMessage: i18n('Miners can connect'),
+            errorMessage: i18n('The Stratum server is not ready'),
+          }),
+      },
+      requires: ['prepare'],
+    })
+    .addHealthCheck('ui', {
+      ready: {
+        display: i18n('Web UI'),
+        fn: () =>
+          sdk.healthCheck.checkPortListening(effects, uiPort, {
+            successMessage: i18n('The Web UI is ready'),
+            errorMessage: i18n('The Web UI is not ready'),
+          }),
+      },
+      requires: ['primary'],
+    })
+})

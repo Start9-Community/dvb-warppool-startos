@@ -1,0 +1,127 @@
+import { i18n } from './i18n'
+import { sdk } from './sdk'
+import {
+  apiPort,
+  apiPortExternal,
+  stratumPort,
+  stratumTlsPort,
+  sv2Port,
+  uiPort,
+} from './utils'
+
+export const mainHostId = 'main'
+export const uiInterfaceId = 'ui'
+export const stratumInterfaceId = 'stratum'
+export const stratumTlsInterfaceId = 'stratum-tls'
+export const sv2InterfaceId = 'stratum-v2'
+export const apiInterfaceId = 'api'
+
+export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
+  const multiHost = sdk.MultiHost.of(effects, mainHostId)
+
+  // dashboard and admin pages (WarpPool's own admin login)
+  const uiOrigin = await multiHost.bindPort(uiPort, { protocol: 'http' })
+  const ui = sdk.createInterface(effects, {
+    name: i18n('Web UI'),
+    id: uiInterfaceId,
+    description: i18n('Pool dashboard, miners, blocks and admin pages'),
+    type: 'ui',
+    masked: false,
+    schemeOverride: null,
+    username: null,
+    path: '',
+    query: {},
+  })
+  const uiReceipt = await uiOrigin.export([ui])
+
+  // Stratum V1, plain TCP. secure: { ssl: false } keeps it exposed on regular
+  // LAN gateways; most miner firmware speaks plain Stratum only.
+  const stratumOrigin = await multiHost.bindPort(stratumPort, {
+    protocol: null,
+    addSsl: null,
+    preferredExternalPort: stratumPort,
+    secure: { ssl: false },
+  })
+  const stratum = sdk.createInterface(effects, {
+    name: i18n('Stratum V1'),
+    id: stratumInterfaceId,
+    description: i18n('Where your miners connect, using stratum+tcp://'),
+    type: 'api',
+    masked: false,
+    schemeOverride: { ssl: null, noSsl: 'stratum+tcp' },
+    username: null,
+    path: '',
+    query: {},
+  })
+  const stratumReceipt = await stratumOrigin.export([stratum])
+
+  // Stratum V1 over TLS. WarpPool terminates TLS itself with its own
+  // self-signed certificate; StartOS only forwards the TCP stream (no addSsl).
+  // A miner that pins the pool's public key (SPKI) therefore sees the same key
+  // as on any other WarpPool install, and the key survives StartOS certificate
+  // rotation.
+  const stratumTlsOrigin = await multiHost.bindPort(stratumTlsPort, {
+    protocol: null,
+    addSsl: null,
+    preferredExternalPort: stratumTlsPort,
+    secure: { ssl: true },
+  })
+  const stratumTls = sdk.createInterface(effects, {
+    name: i18n('Stratum V1 (TLS)'),
+    id: stratumTlsInterfaceId,
+    description: i18n(
+      'Encrypted Stratum V1, using stratum+ssl://. The certificate is self-signed by the pool.',
+    ),
+    type: 'api',
+    masked: false,
+    schemeOverride: { ssl: 'stratum+ssl', noSsl: 'stratum+ssl' },
+    username: null,
+    path: '',
+    query: {},
+  })
+  const stratumTlsReceipt = await stratumTlsOrigin.export([stratumTls])
+
+  // Stratum V2: encrypted by the protocol itself (Noise), so no TLS here.
+  const sv2Origin = await multiHost.bindPort(sv2Port, {
+    protocol: null,
+    addSsl: null,
+    preferredExternalPort: sv2Port,
+    secure: { ssl: false },
+  })
+  const sv2 = sdk.createInterface(effects, {
+    name: i18n('Stratum V2'),
+    id: sv2InterfaceId,
+    description: i18n(
+      'For Stratum V2 miners, using stratum2+tcp://. The authority public key is shown in the Web UI under Connect.',
+    ),
+    type: 'api',
+    masked: false,
+    schemeOverride: { ssl: null, noSsl: 'stratum2+tcp' },
+    username: null,
+    path: '',
+    query: {},
+  })
+  const sv2Receipt = await sv2Origin.export([sv2])
+
+  // GET-only API without the login and admin routes, for tools on the LAN
+  const apiOrigin = await multiHost.bindPort(apiPort, {
+    protocol: 'http',
+    preferredExternalPort: apiPortExternal,
+  })
+  const api = sdk.createInterface(effects, {
+    name: i18n('Read-only API'),
+    id: apiInterfaceId,
+    description: i18n(
+      'Pool statistics as JSON, read-only and without login, for tools such as dvb-WarpTune',
+    ),
+    type: 'api',
+    masked: false,
+    schemeOverride: null,
+    username: null,
+    path: '',
+    query: {},
+  })
+  const apiReceipt = await apiOrigin.export([api])
+
+  return [uiReceipt, stratumReceipt, stratumTlsReceipt, sv2Receipt, apiReceipt]
+})
