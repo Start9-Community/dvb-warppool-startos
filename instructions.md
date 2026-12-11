@@ -48,6 +48,26 @@ The pool runs on the server's internal network, so it cannot find the miners on 
 
 Everything else (difficulty, notifications, miners, electricity price, appearance) is set in the admin pages of the Web UI.
 
+## What is different on StartOS
+
+The manual describes dvb-WarpPool for every platform. On StartOS nearly all of it applies as written; these points differ:
+
+| In the manual | On StartOS |
+| --- | --- |
+| Updates (**Admin → Update**) | Update the service in StartOS. The page shows only the installed version. |
+| Uninstalling the pool (**Admin → Profile**) | Use **Uninstall** on the service in StartOS. |
+| Payout address in `config.toml` | The action **Set Payout Address**. |
+| Resetting the admin password on the command line | The action **Reset Admin Password**. |
+| Editing `bitcoin.conf` and restarting Bitcoin Core (**Admin → Bitcoin Core**) | Not available. Bitcoin's settings are in the Bitcoin service. |
+| Choosing the template source, GBT or IPC (**Admin → Bitcoin Core**) | The pool chooses by itself. The action **Bitcoin IPC (experimental)** is the switch. |
+| Finding miners without an address range; adding miners by their `.local` name | Not available. Scan an address range or add miners by IP address (see "Miner cards in the Web UI"). |
+| Keys for background push (**Admin → Notifications**) | The service creates them. The browser must trust your server's Root CA, as for every StartOS service. |
+| Solar provider **Home Assistant** | Not available. **Generic HTTP** reads a source on your LAN. |
+| Audit log and login lock by browser address | Every browser reaches the pool through StartOS and arrives with the same internal address. The audit log cannot tell browsers apart, and after ten login attempts within five minutes the login is locked for every browser until those five minutes are over. Miners keep their own addresses. |
+| Times of a time-of-use electricity tariff | Enter them in UTC. |
+
+Some hints in the Web UI name commands or files of an installation without StartOS (`systemctl`, `dvb-warppool-cli`, `config.toml`). On StartOS they do not apply; where an action above covers the setting, use the action.
+
 ## Backups
 
 A StartOS backup of dvb-WarpPool contains its configuration, its secrets (admin login, Stratum V2 key), the TLS certificate and key, and its database with the share and block history.

@@ -49,6 +49,7 @@ const dict = {
 
   // main.ts
   'Bitcoin has no IPC directory yet, so the pool uses RPC and ZMQ. Run the action "Enable IPC" in Bitcoin; once Bitcoin has restarted, the pool restarts and uses IPC from then on.': 42,
+  'Could not create the keys for background push. Push stays off until the next start.': 43,
   'Starting dvb-WarpPool!': 34,
   'Bitcoin is not yet reachable on the internal network. Ensure it is installed and running.': 35,
   'No payout address yet. Run the action "Set Payout Address".': 36,

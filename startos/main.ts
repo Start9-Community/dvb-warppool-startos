@@ -3,6 +3,7 @@ import { manifest as bitcoinManifest } from 'bitcoin-core-startos/startos/manife
 import { rpcCookieName, rpcVolumeId } from 'bitcoin-core-startos/startos/utils'
 import { dependencies } from './dependencies'
 import { configToml } from './fileModels/config.toml'
+import { secretsToml } from './fileModels/secrets.toml'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import {
@@ -165,8 +166,40 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }
   }
 
+  // Background push in the browser needs a key pair in secrets.toml, and the
+  // daemon does not create one. Made once, with WarpPool's own tool; later
+  // starts keep it, because browsers subscribe against the public key.
+  const pushKeys = await secretsToml
+    .read((s) => [s.vapid_public_key, s.vapid_private_key])
+    .once()
+  if (!pushKeys?.[0] || !pushKeys?.[1]) {
+    try {
+      const out = (
+        await sub.execFail(['dvb-warppool-cli', 'gen-vapid-keys'])
+      ).stdout.toString()
+      const publicKey = /^vapid_public_key = "([\w-]+)"$/m.exec(out)?.[1]
+      const privateKey = /^vapid_private_key = "([\w-]+)"$/m.exec(out)?.[1]
+      if (!publicKey || !privateKey) throw new Error('unexpected output')
+      await secretsToml.merge(effects, {
+        vapid_public_key: publicKey,
+        vapid_private_key: privateKey,
+      })
+    } catch (e) {
+      console.warn(
+        i18n(
+          'Could not create the keys for background push. Push stays off until the next start.',
+        ),
+        e instanceof Error ? e.message : String(e),
+      )
+    }
+  }
+
   const env: Record<string, string> = {
+    // A container deployment, for every image; and which platform, for
+    // images that know the variable (the Web UI then words its hints for
+    // StartOS and hides what StartOS does itself).
     DVB_WARPPOOL_DEPLOY: 'docker',
+    DVB_WARPPOOL_PLATFORM: 'startos',
     // `auto` uses the IPC socket when it is there and answers, GBT + ZMQ
     // otherwise, and switches between them while running
     DVB_WARPPOOL_TEMPLATE_SOURCE: 'auto',

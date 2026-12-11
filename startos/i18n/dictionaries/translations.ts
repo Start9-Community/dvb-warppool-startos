@@ -45,5 +45,6 @@ export default {
     40: 'Die Weboberfläche ist bereit',
     41: 'Die Weboberfläche ist nicht bereit',
     42: 'Bitcoin hat noch kein IPC-Verzeichnis, der Pool arbeitet deshalb über RPC und ZMQ. Führe in Bitcoin die Aktion „IPC aktivieren“ aus; sobald Bitcoin neu gestartet ist, startet der Pool neu und nutzt von da an IPC.',
+    43: 'Die Schlüssel für Background-Push konnten nicht erzeugt werden. Push bleibt bis zum nächsten Start aus.',
   },
 } satisfies Record<string, LangDict>

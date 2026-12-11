@@ -25,6 +25,7 @@
 - [Health Checks](#health-checks)
 - [Backups and Restore](#backups-and-restore)
 - [Limitations and Differences](#limitations-and-differences)
+- [What the Web UI Hides or Words Differently](#what-the-web-ui-hides-or-words-differently)
 - [Building](#building)
 - [Quick Reference for AI Consumers](#quick-reference-for-ai-consumers)
 
@@ -50,11 +51,12 @@ Daemons in `main.ts`:
 
 The daemon gets 60 seconds to stop (it flushes its database and closes the miner connections).
 
-Environment the package sets (the same variables the Umbrel app uses, plus the advertised ports):
+Environment the package sets (the variables the Umbrel app uses, plus the platform and the advertised ports):
 
 | Variable                                   | Value                 | Purpose                                                            |
 | ------------------------------------------ | --------------------- | ------------------------------------------------------------------ |
 | `DVB_WARPPOOL_DEPLOY`                      | `docker`              | Container deploy: the admin pages hide the `bitcoin.conf` editor   |
+| `DVB_WARPPOOL_PLATFORM`                    | `startos`             | Which platform: the Web UI words its hints for StartOS (see below) |
 | `DVB_WARPPOOL_TEMPLATE_SOURCE`             | `auto`                | Use Bitcoin's IPC socket when it answers, else GBT + ZMQ           |
 | `DVB_WARPPOOL_STRATUM_TLS_LISTEN`          | `0.0.0.0:3334`        | Stratum V1 over TLS; certificate self-signed under `data/tls/`     |
 | `DVB_WARPPOOL_SV2_LISTEN`                  | `0.0.0.0:18336`       | Stratum V2; the authority key is created on first start            |
@@ -65,6 +67,8 @@ Environment the package sets (the same variables the Umbrel app uses, plus the a
 | `DVB_WARPPOOL_BITCOIN_DATA_MOUNT`          | `/mnt/bitcoind-ipc`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `RUST_LOG`                                 | `info,warppool=info`  | Log level                                                          |
+
+`DVB_WARPPOOL_PLATFORM` is read by images newer than 1.54.2; an older image ignores it and behaves like any Docker install. See [What the Web UI Hides or Words Differently](#what-the-web-ui-hides-or-words-differently).
 
 The three `ADVERTISED` variables are set only once StartOS reports a LAN port for the binding.
 
@@ -83,7 +87,7 @@ Bitcoin's `public` volume holds only what Bitcoin publishes for dependents. The 
 | File                        | Written by                                 | Keys the package touches                                                                 |
 | --------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `config/config.toml`        | package and WarpPool (admin pages)         | `mining.payout_mode`, `mining.payout_address`, `node.rpc_url`, `node.rpc_cookie_path`, `node.zmq_*`; once: `profile.kind`, `vardiff.*` |
-| `config/secrets.toml`       | package and WarpPool                       | `admin_username`, `admin_password_hash`, `jwt_secret`                                    |
+| `config/secrets.toml`       | package and WarpPool                       | `admin_username`, `admin_password_hash`, `jwt_secret`; once: `vapid_public_key`, `vapid_private_key` |
 | `store.json`                | package                                    | `useIpc`                                                                                 |
 
 Both TOML models are loose: every key the package does not name belongs to WarpPool and passes through untouched. The four `node` keys are checked on every start and rewritten when they differ, because StartOS may assign Bitcoin other bridge ports. The host in them is `startos.internal`, the name SDK 5 hands out for the bridge.
@@ -175,7 +179,31 @@ The `main` volume is backed up as a whole: configuration, secrets (admin login, 
 - **Bitcoin's block filter index on a pruned node.** The Bitcoin package switches `blockfilterindex` on at install and prunes on disks below roughly 900 GB. Bitcoin deletes no old blocks until the index is complete, which after a UTXO snapshot is only once the background validation is done; a small disk fills up before that (seen twice on the test server). WarpPool does not use block filters. The package does not switch the index off by itself, because another service may need it; `instructions.md` tells the user to switch it off.
 - **Connect dialog host name**: the dialog uses the host name the browser opened the Web UI with. Opened over Tor, it shows the `.onion` name, which miners cannot use; take a LAN address from the Interfaces page.
 - **Built-in updater and UPnP** have no use on StartOS; updates come as package updates.
+- **Browser addresses**: every browser request arrives from the StartOS proxy (`10.0.3.1` on the test server), and the pool does not trust forwarded headers. The audit log shows that one address, and the login throttle (10 tries in 5 minutes per address) is one bucket for all browsers. Stratum connections keep the miner's own address, so bans and per-address limits work.
+- **Web push** needs a key pair in `secrets.toml` that the daemon does not create; `main.ts` creates it once with `dvb-warppool-cli gen-vapid-keys`. The browser registers the push service only when it trusts the server's Root CA.
+- **Time zone**: the container runs in UTC, so the slots of a time-of-use tariff are read as UTC.
+- **Settings that need environment variables** cannot be made: the solar provider "Home Assistant" (URL and token) and the secret of a signed outbound webhook. The Web UI does not offer Home Assistant on StartOS.
+- **`.local` names of miners** do not resolve in the container (no mDNS); miners are registered by IP address.
+- **The read-only API** (for WarpTune and other tools on the LAN) is reachable only over HTTPS with a certificate from the server's Root CA. Whether WarpTune works against it is not tested yet.
 - **Bitcoin IPC** needs a Bitcoin Core version with the mining interface and is experimental in Bitcoin Core.
+
+## What the Web UI Hides or Words Differently
+
+With `DVB_WARPPOOL_PLATFORM=startos` the daemon reports `platform: "startos"` in `/api/overview`, and the Web UI (images newer than 1.54.2) adapts:
+
+| Page | On StartOS |
+| --- | --- |
+| Admin → Update | Installed version and a note that the platform installs updates; no "Latest", no update check, no CLI rollback card (the same in every container deployment). The "Auto-update off" badge in the admin navigation is gone. |
+| Admin → Bitcoin Core | No `bitcoin.conf` editor (as in every container deployment). Instead of the choice between GBT and IPC, a note: the pool chooses by itself, the action "Bitcoin IPC (experimental)" is the switch (a saved choice would be overridden by `DVB_WARPPOOL_TEMPLATE_SOURCE=auto` at the next start). The fee-delta push (IPC only) can still be set there. |
+| Admin → Profile | The uninstall card says to uninstall the service in StartOS. The solar provider "Home Assistant" is not offered. |
+| Admin → Mining | The payout hint names the action "Set Payout Address" instead of `config.toml`. |
+| Admin → Notifications | Instead of the shell commands for the push keys: the keys exist, the browser must trust the Root CA. |
+| Devices | The host field's example is an IP address only. |
+| Hardware | The badge reads `startos` instead of `bare`, which is what the hardware probe sees in a StartOS subcontainer. |
+
+The daemon also refuses three admin calls in every container deployment, whatever the UI shows: uninstall, writing `bitcoin.conf`, and restarting `bitcoind`. Before, the uninstall call relied on file probes (`/.dockerenv`, `/umbrel`) that find nothing on StartOS.
+
+Left as they are: hints that name `config.toml`, `secrets.toml`, `systemctl` or CLI commands, and the health warnings that suggest `bitcoin.conf` lines. They are the same on every platform; `instructions.md` tells the user to use the actions instead.
 
 ## Building
 
