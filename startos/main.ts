@@ -1,3 +1,4 @@
+import { utils } from '@start9labs/start-sdk'
 import { manifest as bitcoinManifest } from 'bitcoin-core-startos/startos/manifest'
 import { rpcCookieName, rpcVolumeId } from 'bitcoin-core-startos/startos/utils'
 import { dependencies } from './dependencies'
@@ -92,9 +93,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
     .const()
 
-  let mounts = sdk.Mounts.of()
+  const mounts = sdk.Mounts.of()
     .mountVolume({
-      volumeId: 'main',
+      volume: sdk.volumes.main,
       subpath: null,
       mountpoint: volumeMountpoint,
       readonly: false,
@@ -109,16 +110,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       mountpoint: bitcoindMountpoint,
       readonly: true,
     })
-  // Only on request: the `ipc` directory of Bitcoin's data volume, read-only.
-  // It holds nothing but the IPC socket; the rest of the volume stays out.
-  if (useIpc)
-    mounts = mounts.mountDependency<typeof bitcoinManifest>({
-      dependencyId: 'bitcoind',
-      volumeId: 'main',
-      subpath: bitcoindIpcSubpath,
-      mountpoint: bitcoindIpcMountpoint,
-      readonly: true,
-    })
 
   const sub = await sdk.SubContainer.of(
     effects,
@@ -127,17 +118,64 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'warppool-sub',
   )
 
+  // Only on request: the `ipc` directory of Bitcoin's data volume, read-only.
+  // It holds nothing but the IPC socket; the rest of the volume stays out.
+  // Bitcoin creates the directory the first time it runs with IPC enabled,
+  // and StartOS refuses to mount a directory that is not there. The pool then
+  // starts without it and works over RPC and ZMQ.
+  let ipcMounted = false
+  if (useIpc) {
+    // Create the subcontainer first, so that the try below covers nothing
+    // but the IPC mount.
+    const ready = await sub.eager()
+    try {
+      await ready.mount(
+        sdk.Mounts.of().mountDependency<typeof bitcoinManifest>({
+          dependencyId: 'bitcoind',
+          volumeId: 'main',
+          subpath: bitcoindIpcSubpath,
+          mountpoint: bitcoindIpcMountpoint,
+          readonly: true,
+        }),
+      )
+      ipcMounted = true
+    } catch (e) {
+      console.warn(
+        `${bitcoindIpcSubpath}: ${e instanceof Error ? e.message : String(e)}`,
+      )
+      console.warn(
+        i18n(
+          'Bitcoin has no IPC directory yet, so the pool uses RPC and ZMQ. Run the action "Enable IPC" in Bitcoin; once Bitcoin has restarted, the pool restarts and uses IPC from then on.',
+        ),
+      )
+      // Look again when Bitcoin has come back from a restart: the value is
+      // the start time of a Bitcoin whose RPC health check passes, and a
+      // Bitcoin that is down in between (null) counts as no change. Should
+      // the check not pass at this very moment, the first pass re-runs main
+      // once without a Bitcoin restart, which is harmless. Only while the
+      // mount is missing; with it in place a Bitcoin restart does not restart
+      // the pool.
+      await utils.Watchable.combine(
+        effects,
+        [sdk.getStatus(effects, { packageId: 'bitcoind' })],
+        ([status]) =>
+          status?.health.bitcoind?.result === 'success' ? status.started : null,
+        (prev, next) => next === null || prev === next,
+      ).const()
+    }
+  }
+
   const env: Record<string, string> = {
     DVB_WARPPOOL_DEPLOY: 'docker',
-    // `auto` probes the IPC socket once at start and uses GBT + ZMQ when
-    // there is none or it does not answer
+    // `auto` uses the IPC socket when it is there and answers, GBT + ZMQ
+    // otherwise, and switches between them while running
     DVB_WARPPOOL_TEMPLATE_SOURCE: 'auto',
     DVB_WARPPOOL_STRATUM_TLS_LISTEN: `0.0.0.0:${stratumTlsPort}`,
     DVB_WARPPOOL_SV2_LISTEN: `0.0.0.0:${sv2Port}`,
     DVB_WARPPOOL_API_READONLY_LISTEN: `0.0.0.0:${apiPort}`,
     RUST_LOG: 'info,warppool=info',
   }
-  if (useIpc) {
+  if (ipcMounted) {
     env.DVB_WARPPOOL_BITCOIN_DATA_MOUNT = bitcoindIpcMountpoint
     env.APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH = bitcoindIpcSocketName
   }

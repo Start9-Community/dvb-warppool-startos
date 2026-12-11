@@ -8,7 +8,7 @@
 > dvb-WarpPool install. If a feature, setting or behaviour is not mentioned
 > here, the [WarpPool manual](../../docs) is accurate and fully applicable.
 
-[dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool) is an open-source solo Bitcoin mining pool that runs on your own node. This folder is the StartOS 0.4 package (`.s9pk`). It is self-contained, so it can be split out into a repository of its own.
+[dvb-WarpPool](https://git.warppool.org/dvb-projekt/dvb-WarpPool) is an open-source solo Bitcoin mining pool that runs on your own node. This folder is the StartOS package (`.s9pk`) for StartOS 0.4.3 or later. It is self-contained, so it can be split out into a repository of its own.
 
 ---
 
@@ -62,8 +62,8 @@ Environment the package sets (the same variables the Umbrel app uses, plus the a
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_PORT`     | assigned host port    | What the Web UI's Connect dialog shows (see below)                 |
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT` | assigned host port    | as above, TLS                                                      |
 | `DVB_WARPPOOL_ADVERTISED_SV2_PORT`         | assigned host port    | as above, Stratum V2                                               |
-| `DVB_WARPPOOL_BITCOIN_DATA_MOUNT`          | `/mnt/bitcoind-ipc`   | Only with Bitcoin IPC switched on                                  |
-| `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`   | Only with Bitcoin IPC switched on                                  |
+| `DVB_WARPPOOL_BITCOIN_DATA_MOUNT`          | `/mnt/bitcoind-ipc`   | Only with Bitcoin IPC switched on and its directory mounted        |
+| `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `RUST_LOG`                                 | `info,warppool=info`  | Log level                                                          |
 
 The three `ADVERTISED` variables are set only once StartOS reports a LAN port for the binding.
@@ -74,7 +74,7 @@ The three `ADVERTISED` variables are set only once StartOS reports a LAN port fo
 | --------------------- | ------------------- | ----------------------------------------------------------------------------- |
 | `main`                | `/warppool`         | `config/config.toml`, `config/secrets.toml`, `data/` (database, TLS), `store.json` |
 | `bitcoind` / `public` | `/mnt/bitcoind`     | Read-only. Bitcoin's RPC `.cookie`                                            |
-| `bitcoind` / `main`, subpath `ipc` | `/mnt/bitcoind-ipc` | Read-only, **only** with Bitcoin IPC switched on. The IPC socket  |
+| `bitcoind` / `main`, subpath `ipc` | `/mnt/bitcoind-ipc` | Read-only, **only** with Bitcoin IPC switched on and once Bitcoin has created the directory. The IPC socket |
 
 Bitcoin's `public` volume holds only what Bitcoin publishes for dependents. The `ipc` subpath of its data volume holds nothing but the IPC socket; the rest of that volume (wallets, chain data) is never mounted.
 
@@ -86,7 +86,7 @@ Bitcoin's `public` volume holds only what Bitcoin publishes for dependents. The 
 | `config/secrets.toml`       | package and WarpPool                       | `admin_username`, `admin_password_hash`, `jwt_secret`                                    |
 | `store.json`                | package                                    | `useIpc`                                                                                 |
 
-Both TOML models are loose: every key the package does not name belongs to WarpPool and passes through untouched. The four `node` keys are checked on every start and rewritten when they differ, because StartOS may assign Bitcoin other bridge ports.
+Both TOML models are loose: every key the package does not name belongs to WarpPool and passes through untouched. The four `node` keys are checked on every start and rewritten when they differ, because StartOS may assign Bitcoin other bridge ports. The host in them is `startos.internal`, the name SDK 5 hands out for the bridge.
 
 ## Dependencies
 
@@ -96,7 +96,11 @@ Both TOML models are loose: every key the package does not name belongs to WarpP
 
 - **RPC**: over the LXC bridge (`sdk.host.getBridgeAddress`), authenticated with Bitcoin's `.cookie` from its `public` volume. WarpPool re-reads the cookie on every request, so a Bitcoin restart needs no pool restart.
 - **ZMQ**: over the bridge, block notifications (port 28332). A critical task on Bitcoin's Auto-Configure action enables it.
-- **IPC (optional)**: Bitcoin's "Enable IPC" action makes the socket `ipc/bitcoin-core.sock` on its data volume. Only when "Bitcoin IPC" is switched on here is that `ipc` directory mounted (read-only) and a critical task created on Bitcoin's action. With `template_source = auto` the pool probes the socket once at start and falls back to GBT + ZMQ when it does not answer.
+- **IPC (optional)**: Bitcoin's "Enable IPC" action starts `bitcoin-node` with `-ipcbind`, which creates the socket `ipc/bitcoin-core.sock` on its data volume. Only when "Bitcoin IPC" is switched on here is that `ipc` directory mounted (read-only) and a task created on Bitcoin's action. The task is not critical: the pool keeps mining over GBT + ZMQ while it is open.
+  - The directory exists only after Bitcoin has run with IPC enabled once, and StartOS refuses to mount a directory that is not there (the mount call fails with "No such file or directory"; tested on StartOS 0.4.3). `main.ts` therefore mounts it after the subcontainer exists and, when that fails, starts the pool without it and without the two IPC variables.
+  - In that state, and only in that state, `main.ts` watches Bitcoin's status and runs again (the pool restarts) when Bitcoin has come back from a restart with its RPC health check passing, so the mount is tried again without a manual restart. StartOS empties a service's health results the moment a restart begins and sets a new start time afterwards (watched on StartOS 0.4.3), and `bitcoin-node` creates the socket within milliseconds of its start, long before its health check passes; so the second run finds the directory. With the directory mounted, a Bitcoin restart does not restart the pool.
+  - With the socket mounted, `template_source = auto` does the rest inside the daemon: it uses IPC when the socket answers and GBT + ZMQ when it does not, and switches while running.
+- **Bitcoin stopped or updated**: a running pool keeps running. It logs RPC and ZMQ errors, hands out no new work, and picks up again by itself when Bitcoin is back. A pool that is started while Bitcoin is down fails at once: `main.ts` throws "Bitcoin is not running", and StartOS tries again every 5 to 10 seconds until Bitcoin's health check passes (seen during a Bitcoin update on the test server: the pool was listening 12 seconds after Bitcoin had started).
 - `sync-progress` is deliberately not required: with Bitcoin still syncing the Web UI runs and miners get no work; mining starts by itself.
 
 ## Network Access and Interfaces
@@ -111,7 +115,11 @@ One host (`main`), five bindings:
 | `stratum-v2`  | 18336         | 18336              | raw TCP, `stratum2+tcp://`  | Noise-encrypted by the protocol               |
 | `api`         | 18339         | 18335              | HTTP, StartOS adds HTTPS    | GET-only API, no login, no admin routes       |
 
+The three Stratum bindings declare `transport: 'tcp'`, so StartOS forwards no UDP for them.
+
 StartOS serves an HTTP binding to the LAN over HTTPS only, on a port it assigns (certificate from the server's own root CA); the plain HTTP port is reachable from other services on the server. So the Web UI and the read-only API are `https://<server>:<assigned port>` for a browser or a tool on the LAN (the Interfaces page shows the addresses), and a tool such as dvb-WarpTune has to trust the server's root CA. The three Stratum bindings are raw TCP on their own ports.
+
+**Client addresses (`trust_proxy_headers` stays off).** The StartOS proxy in front of the two HTTP bindings replaces `X-Forwarded-For` with the address of the client it saw and drops `X-Real-IP`, `Forwarded` and `X-Forwarded-Host` (tested on StartOS 0.4.3: forged headers sent from the LAN never arrive). A client on the LAN therefore cannot forge the header. Another service on the same server can, though: the services share the internal bridge and reach the pool's container port directly, past the proxy (tested: Bitcoin's container port answers from the pool's container). WarpPool trusts the header from any peer once `server.trust_proxy_headers` is on, so the package leaves it off. The consequence: the pool sees every browser as the proxy's address (`10.0.3.1`), which is what the audit log records, and the login throttle counts all clients together instead of per address.
 
 **TLS passthrough, not `addSsl`.** The TLS Stratum port is forwarded as a plain TCP stream and WarpPool terminates TLS itself with its own self-signed certificate (`data/tls/`). Reasons: a miner firmware that pins the pool's public key (dvb-WarpAxe pins the SPKI SHA-256) keeps seeing the same key as on any other WarpPool install; the key is part of the backup and survives a restore to another server; and it does not change when StartOS rotates its own certificates. The fingerprint is shown in the Web UI under Connect.
 
@@ -134,7 +142,7 @@ Everything else is configured in the admin pages of the Web UI, as on every othe
 | ------------- | ----------------------------------------- | --------------- | -------------------------------------------------------------------- |
 | `setup`       | Set Payout Address                        | Bitcoin address | Writes `config.toml`; a running pool restarts when the address changed |
 | `admin-login` | Create Admin Login / Reset Admin Password | none            | New random password, shown once; new session secret; a running pool restarts |
-| `bitcoin-ipc` | Bitcoin IPC (experimental)                | toggle          | Writes `store.json`; the pool restarts. Switched on: mounts the IPC directory and creates a task on Bitcoin |
+| `bitcoin-ipc` | Bitcoin IPC (experimental)                | toggle          | Writes `store.json`; the pool restarts. Switched on: mounts the IPC directory (once it exists) and creates a task on Bitcoin. Switched off: clears that task |
 
 ## Tasks
 
@@ -143,7 +151,7 @@ Everything else is configured in the admin pages of the Web UI, as on every othe
 | `bitcoind`  | `autoconfig`    | critical | ZMQ not enabled                                  |
 | own package | `setup`         | critical | No payout address yet (install)                  |
 | own package | `admin-login`   | critical | No admin login yet (install)                     |
-| `bitcoind`  | `ipc`           | critical | Bitcoin IPC switched on here and IPC off in Bitcoin |
+| `bitcoind`  | `ipc`           | important | Bitcoin IPC switched on here and IPC off in Bitcoin |
 
 ## Health Checks
 
@@ -163,14 +171,15 @@ The `main` volume is backed up as a whole: configuration, secrets (admin login, 
 - **No setup wizard**; see [Installation and First-Run Flow](#installation-and-first-run-flow).
 - **Solo mode only** out of the box (`payout_mode = "single"`). The public per-worker mode can be set by hand in `config.toml`; the Set Payout Address action switches back to `single`.
 - **The daemon runs as root inside its subcontainer** (the image's `warppool` user is not used): Bitcoin's cookie on its `public` volume is readable by root only (tested: as uid 1000 every RPC call fails with "Permission denied"), and the package's file models write the configuration as root. The service's container itself is unprivileged.
-- **Miner discovery by mDNS** does not cross the container bridge; add miners by IP address in the Web UI.
+- **Miner discovery** by mDNS or the ARP cache does not cross the container bridge: the container's neighbour table holds only the bridge (`10.0.3.0/24`), never the LAN. In the Web UI, scan the LAN's address range (the HTTP sweep reaches the LAN from the container) or add miners by IP address. The image ships no `arp` command, and one would not help here.
+- **Bitcoin's block filter index on a pruned node.** The Bitcoin package switches `blockfilterindex` on at install and prunes on disks below roughly 900 GB. Bitcoin deletes no old blocks until the index is complete, which after a UTXO snapshot is only once the background validation is done; a small disk fills up before that (seen twice on the test server). WarpPool does not use block filters. The package does not switch the index off by itself, because another service may need it; `instructions.md` tells the user to switch it off.
 - **Connect dialog host name**: the dialog uses the host name the browser opened the Web UI with. Opened over Tor, it shows the `.onion` name, which miners cannot use; take a LAN address from the Interfaces page.
 - **Built-in updater and UPnP** have no use on StartOS; updates come as package updates.
 - **Bitcoin IPC** needs a Bitcoin Core version with the mining interface and is experimental in Bitcoin Core.
 
 ## Building
 
-Needs Docker, Node ≥ 22, `jq`, and `start-cli` (`curl -fsSL https://start9.com/start-cli/install.sh | sh`).
+Needs Docker, Node ≥ 22, `jq`, and `start-cli` 3.0 or later (`curl -fsSL https://start9.com/start-cli/install.sh | sh`).
 
 `start-cli` only packs inside a _packaging workspace_: some parent directory must contain a `.startos/` folder with the developer's build key. Either check this folder out inside a workspace made with `start-cli s9pk init-workspace`, or link an existing workspace's marker next to it:
 
@@ -189,7 +198,7 @@ make arm        # only aarch64
 make install    # build and sideload to the server set in the workspace's config.yaml
 ```
 
-Pinned on purpose in `package.json`: `@start9labs/start-sdk` 4.1.0 (needs StartOS 0.4.2 or later) and the matching commits of `bitcoin-core-startos` and `tor-startos`, whose TypeScript is compiled into the package for the dependency's types and actions.
+Pinned on purpose in `package.json`: `@start9labs/start-sdk` 5.0.1 and the commits of `bitcoin-core-startos` and `tor-startos` that use the same SDK; their TypeScript is compiled into the package for the dependency's types and actions. SDK 5 sets the package's minimum OS version to StartOS 0.4.3 (`osVersion` in the built manifest). `assets/` is empty and only there because the packer needs the directory.
 
 For a new WarpPool release: change the image tag in `startos/manifest/index.ts`, the version and release notes in `startos/versions/current.ts`, and build.
 
@@ -203,7 +212,7 @@ volumes:
   main: /warppool
 dependency_mounts:
   bitcoind/public: /mnt/bitcoind (ro)
-  bitcoind/main subpath ipc: /mnt/bitcoind-ipc (ro, only with Bitcoin IPC on)
+  bitcoind/main subpath ipc: /mnt/bitcoind-ipc (ro, only with Bitcoin IPC on and once the directory exists)
 ports:
   ui: 18334
   stratum: 3333
@@ -216,5 +225,7 @@ actions: [setup, admin-login, bitcoin-ipc]
 health_checks: [primary, ui]
 backup_volumes: [main]
 tls: passthrough (pool's own self-signed certificate)
+min_os_version: 0.4.3
+sdk: 5.0.1
 first_run: StartOS actions, no browser wizard
 ```

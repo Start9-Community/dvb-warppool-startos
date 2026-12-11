@@ -4,12 +4,20 @@ dvb-WarpPool is a solo Bitcoin mining pool that runs on your own node. A block f
 
 ## First steps
 
-1. Install **Bitcoin** and let it start. If ZMQ is switched off in Bitcoin, a task to enable it appears among dvb-WarpPool's tasks; run it.
+1. Install **Bitcoin** and let it start. On a small disk, read "Small disks" below first. If ZMQ is switched off in Bitcoin, a task to enable it appears among dvb-WarpPool's tasks; run it.
 2. Run the task **Set Payout Address** and enter a Bitcoin address of a wallet you control.
 3. Run the task **Create Admin Login**. It shows the username and a random password for the admin pages of the Web UI. Save the password; it is shown only once.
 4. Start dvb-WarpPool and open the **Web UI** from the service's **Interfaces** page.
 
 While Bitcoin is still syncing, the Web UI is up but miners get no work. Mining starts by itself once the node has caught up.
+
+dvb-WarpPool needs StartOS 0.4.3 or later.
+
+### Small disks: switch off block filters in Bitcoin first
+
+On a disk too small for the whole blockchain (below roughly 900 GB) Bitcoin runs pruned. Its package also computes compact block filters by default, and Bitcoin deletes no old blocks until that index is complete. After loading a UTXO snapshot the index is complete only once Bitcoin has finished validating the whole chain in the background. Until then Bitcoin keeps every block it downloads, and a small disk fills up.
+
+Unless another service of yours needs block filters, switch off **Compute Compact Block Filters (BIP158)** under **Other Settings** in Bitcoin before the first sync. dvb-WarpPool does not use them.
 
 ## Connecting miners
 
@@ -28,11 +36,15 @@ Open the service's **Interfaces** page for the exact addresses. The ports are th
 
 Use a LAN address of your server (its `.local` name or IP address) for miners.
 
+## Miner cards in the Web UI
+
+The pool runs on the server's internal network, so it cannot find the miners on your LAN by itself. On the **Devices** page of the Web UI (signed in as admin), open **Auto Scan**, enter your LAN's address range under **Network range** (for example `192.168.1.0/24`) and scan. You can also add each miner by its IP address.
+
 ## Actions
 
 - **Set Payout Address**: change the address that receives the block reward. The pool restarts.
 - **Create Admin Login / Reset Admin Password**: create the admin login or replace its password with a new random one. The pool restarts and open admin sessions are signed out.
-- **Bitcoin IPC (experimental)**: let the pool get block templates over Bitcoin Core's IPC interface. This needs IPC enabled in Bitcoin (a task for it appears among dvb-WarpPool's tasks) and a Bitcoin Core version that offers the mining interface. If the socket does not answer, the pool uses RPC and ZMQ as before. Switching it on or off restarts the pool.
+- **Bitcoin IPC (experimental)**: let the pool get block templates over Bitcoin Core's IPC interface. This needs IPC enabled in Bitcoin (a task for it appears among dvb-WarpPool's tasks; running it restarts Bitcoin) and a Bitcoin Core version that offers the mining interface. Until IPC is enabled in Bitcoin, and whenever Bitcoin does not answer over IPC, the pool uses RPC and ZMQ as before. Switching the option on or off restarts the pool. As long as the option is on and Bitcoin has never run with IPC enabled, the pool also restarts each time Bitcoin has restarted, to look for IPC again. **Admin → Health** in the Web UI shows under **Template source** which one is in use: GBT (RPC and ZMQ) or IPC. If it still shows GBT a few minutes after you have enabled IPC in Bitcoin, restart dvb-WarpPool once.
 
 Everything else (difficulty, notifications, miners, electricity price, appearance) is set in the admin pages of the Web UI.
 

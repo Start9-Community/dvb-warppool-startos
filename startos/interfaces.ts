@@ -38,6 +38,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // LAN gateways; most miner firmware speaks plain Stratum only.
   const stratumOrigin = await multiHost.bindPort(stratumPort, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: stratumPort,
     secure: { ssl: false },
@@ -62,6 +63,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // rotation.
   const stratumTlsOrigin = await multiHost.bindPort(stratumTlsPort, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: stratumTlsPort,
     secure: { ssl: true },
@@ -84,6 +86,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // Stratum V2: encrypted by the protocol itself (Noise), so no TLS here.
   const sv2Origin = await multiHost.bindPort(sv2Port, {
     protocol: null,
+    transport: 'tcp',
     addSsl: null,
     preferredExternalPort: sv2Port,
     secure: { ssl: false },

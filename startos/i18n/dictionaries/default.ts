@@ -14,10 +14,10 @@ const dict = {
 
   // actions/bitcoinIpc.ts
   'Use Bitcoin IPC': 9,
-  "Get block templates over Bitcoin's IPC socket instead of RPC and ZMQ. New work reaches your miners a little faster after each block. If the socket does not answer, the pool falls back to RPC and ZMQ by itself.": 10,
+  "Get block templates over Bitcoin's IPC socket instead of RPC and ZMQ. New work reaches your miners a little faster after each block. Whenever the socket is missing or does not answer, the pool uses RPC and ZMQ instead.": 10,
   'Bitcoin IPC (experimental)': 11,
   "Choose whether the pool uses Bitcoin's IPC mining interface for block templates.": 12,
-  "This mounts the IPC directory of Bitcoin's data volume read-only into the pool and asks you to enable IPC in Bitcoin, which restarts Bitcoin. IPC is an experimental feature of Bitcoin Core. The pool restarts.": 13,
+  "This mounts the IPC directory of Bitcoin's data volume read-only into the pool and asks you to enable IPC in Bitcoin, which restarts Bitcoin. Until you have done that, the pool keeps mining over RPC and ZMQ. IPC is an experimental feature of Bitcoin Core. The pool restarts now and, if IPC still has to be enabled in Bitcoin, once more after Bitcoin has restarted.": 13,
   'Enable IPC in Bitcoin so that dvb-WarpPool can use its mining interface': 14,
 
   // actions/setup.ts
@@ -48,6 +48,7 @@ const dict = {
   'Pool statistics as JSON, read-only and without login, for tools such as dvb-WarpTune': 33,
 
   // main.ts
+  'Bitcoin has no IPC directory yet, so the pool uses RPC and ZMQ. Run the action "Enable IPC" in Bitcoin; once Bitcoin has restarted, the pool restarts and uses IPC from then on.': 42,
   'Starting dvb-WarpPool!': 34,
   'Bitcoin is not yet reachable on the internal network. Ensure it is installed and running.': 35,
   'No payout address yet. Run the action "Set Payout Address".': 36,
