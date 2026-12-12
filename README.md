@@ -115,7 +115,7 @@ StartOS serves an HTTP binding to the LAN over HTTPS only, on a port it assigns 
 
 **TLS passthrough, not `addSsl`.** The TLS Stratum port is forwarded as a plain TCP stream and WarpPool terminates TLS itself with its own self-signed certificate (`data/tls/`). Reasons: a miner firmware that pins the pool's public key (dvb-WarpAxe pins the SPKI SHA-256) keeps seeing the same key as on any other WarpPool install; the key is part of the backup and survives a restore to another server; and it does not change when StartOS rotates its own certificates. The fingerprint is shown in the Web UI under Connect.
 
-**Reassigned ports.** StartOS gives each binding its preferred external port unless another service already holds it. `main.ts` reads the ports actually assigned on the LAN and passes them to the daemon as `DVB_WARPPOOL_ADVERTISED_*_PORT`; the Connect dialog then shows those instead of the listen ports. This needs a WarpPool version that knows the variables (after v1.54.2); older images ignore them and show 3333 / 3334 / 18336, which is only wrong where a port was reassigned. The StartOS Interfaces page is always right.
+**Reassigned ports.** StartOS gives each binding its preferred external port unless another service already holds it. `main.ts` reads the ports actually assigned on the LAN and passes them to the daemon as `DVB_WARPPOOL_ADVERTISED_*_PORT`; the Connect dialog then shows those instead of the listen ports. This needs a WarpPool version that knows the variables (v1.55.0 or later); older images ignore them and show 3333 / 3334 / 18336, which is only wrong where a port was reassigned. The StartOS Interfaces page is always right.
 
 ## Installation and First-Run Flow
 
