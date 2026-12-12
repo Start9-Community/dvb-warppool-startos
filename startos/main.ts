@@ -57,6 +57,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // restart the pool (with or without the IPC mount) when the choice changes
   const useIpc = (await storeJson.read((s) => s.useIpc).const(effects)) ?? false
 
+  // restart the pool when "one port for all protocols" is switched, by the
+  // action or in the admin pages (both write [stratum] single_port); the
+  // daemon reads the switch only when it starts
+  await configToml.read((c) => c.stratum?.single_port ?? false).const(effects)
+
   // Where the node is. Written on every start, because StartOS may assign
   // Bitcoin other bridge ports; the rest of config.toml is left alone.
   const node = {

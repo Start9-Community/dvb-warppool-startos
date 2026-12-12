@@ -58,6 +58,14 @@ const dict = {
   'The Stratum server is not ready': 39,
   'The Web UI is ready': 40,
   'The Web UI is not ready': 41,
+
+  // single port (interfaces.ts, actions/singlePort.ts)
+  'Stratum (one port)': 44,
+  'Takes Stratum V1, V1 over TLS and V2 on this one port. Use stratum+tcp://, stratum+ssl:// or stratum2+tcp:// with the same port number.': 45,
+  'One port for all protocols': 46,
+  'The plain Stratum port also takes Stratum V1 over TLS and Stratum V2, so a miner needs one port number whatever it speaks. The TLS and V2 ports stay open as well.': 47,
+  'One Stratum Port': 48,
+  'Choose whether the plain Stratum port takes all three protocols. The same switch is in the Web UI under Admin → Profile.': 49,
 } as const
 
 /**

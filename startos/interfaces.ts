@@ -1,3 +1,4 @@
+import { configToml } from './fileModels/config.toml'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
@@ -18,6 +19,14 @@ export const apiInterfaceId = 'api'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const multiHost = sdk.MultiHost.of(effects, mainHostId)
+
+  // With [stratum] single_port the plain port takes V1, V1 over TLS and V2
+  // (the daemon tells them apart by the first bytes). The TLS and V2 ports
+  // stay open as well, so miners set up for them keep working.
+  const singlePort =
+    (await configToml
+      .read((c) => c.stratum?.single_port ?? false)
+      .const(effects)) ?? false
 
   // dashboard and admin pages (WarpPool's own admin login)
   const uiOrigin = await multiHost.bindPort(uiPort, { protocol: 'http' })
@@ -44,9 +53,13 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     secure: { ssl: false },
   })
   const stratum = sdk.createInterface(effects, {
-    name: i18n('Stratum V1'),
+    name: singlePort ? i18n('Stratum (one port)') : i18n('Stratum V1'),
     id: stratumInterfaceId,
-    description: i18n('Where your miners connect, using stratum+tcp://'),
+    description: singlePort
+      ? i18n(
+          'Takes Stratum V1, V1 over TLS and V2 on this one port. Use stratum+tcp://, stratum+ssl:// or stratum2+tcp:// with the same port number.',
+        )
+      : i18n('Where your miners connect, using stratum+tcp://'),
     type: 'api',
     masked: false,
     schemeOverride: { ssl: null, noSsl: 'stratum+tcp' },

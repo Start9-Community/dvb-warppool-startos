@@ -19,6 +19,11 @@ const shape = z.looseObject({
       zmq_rawblock_addr: z.string().optional(),
     })
     .optional(),
+  stratum: z
+    .looseObject({
+      single_port: z.boolean().optional(),
+    })
+    .optional(),
   profile: z
     .looseObject({
       kind: z.string().optional(),

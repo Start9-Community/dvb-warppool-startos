@@ -46,5 +46,11 @@ export default {
     41: 'Die Weboberfläche ist nicht bereit',
     42: 'Bitcoin hat noch kein IPC-Verzeichnis, der Pool arbeitet deshalb über RPC und ZMQ. Führe in Bitcoin die Aktion „IPC aktivieren“ aus; sobald Bitcoin neu gestartet ist, startet der Pool neu und nutzt von da an IPC.',
     43: 'Die Schlüssel für Background-Push konnten nicht erzeugt werden. Push bleibt bis zum nächsten Start aus.',
+    44: 'Stratum (ein Port)',
+    45: 'Nimmt Stratum V1, V1 über TLS und V2 auf diesem einen Port an. Nutze stratum+tcp://, stratum+ssl:// oder stratum2+tcp:// mit derselben Portnummer.',
+    46: 'Ein Port für alle Protokolle',
+    47: 'Der unverschlüsselte Stratum-Port nimmt auch Stratum V1 über TLS und Stratum V2 an, ein Miner braucht also nur eine Portnummer, egal welches Protokoll er spricht. Die Ports für TLS und V2 bleiben ebenfalls offen.',
+    48: 'Ein Stratum-Port',
+    49: 'Legt fest, ob der unverschlüsselte Stratum-Port alle drei Protokolle annimmt. Denselben Schalter gibt es in der Weboberfläche unter „Admin → Profil“.',
   },
 } satisfies Record<string, LangDict>

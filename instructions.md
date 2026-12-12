@@ -44,6 +44,7 @@ The pool runs on the server's internal network, so it cannot find the miners on 
 
 - **Set Payout Address**: change the address that receives the block reward. The pool restarts.
 - **Create Admin Login / Reset Admin Password**: create the admin login or replace its password with a new random one. The pool restarts and open admin sessions are signed out.
+- **One Stratum Port**: let the Stratum V1 port (3333) also take Stratum V1 over TLS and Stratum V2, so every miner can use the same port number whatever it speaks (`stratum+tcp://`, `stratum+ssl://` or `stratum2+tcp://`). The TLS and V2 ports stay open as well. The same switch is in the Web UI under **Admin → Profile → One port for all protocols**. Switching it restarts the pool.
 - **Bitcoin IPC (experimental)**: let the pool get block templates over Bitcoin Core's IPC interface. This needs IPC enabled in Bitcoin (a task for it appears among dvb-WarpPool's tasks; running it restarts Bitcoin) and a Bitcoin Core version that offers the mining interface. Until IPC is enabled in Bitcoin, and whenever Bitcoin does not answer over IPC, the pool uses RPC and ZMQ as before. Switching the option on or off restarts the pool. As long as the option is on and Bitcoin has never run with IPC enabled, the pool also restarts each time Bitcoin has restarted, to look for IPC again. **Admin → Health** in the Web UI shows under **Template source** which one is in use: GBT (RPC and ZMQ) or IPC. If it still shows GBT a few minutes after you have enabled IPC in Bitcoin, restart dvb-WarpPool once.
 
 Everything else (difficulty, notifications, miners, electricity price, appearance) is set in the admin pages of the Web UI.
@@ -71,6 +72,12 @@ Some hints in the Web UI name commands or files of an installation without Start
 ## Backups
 
 A StartOS backup of dvb-WarpPool contains its configuration, its secrets (admin login, Stratum V2 key), the TLS certificate and key, and its database with the share and block history.
+
+After a restore:
+
+- **Start** dvb-WarpPool: StartOS leaves a restored service stopped.
+- Open the Web UI again from the **Interfaces** page. StartOS may assign it a new port, so an old bookmark can stop working. The Stratum ports stay the same, and so do the TLS fingerprint and the Stratum V2 key, so your miners need no changes.
+- Sign in with the admin password you had at the time of the backup (the one from the action **Create Admin Login** or **Reset Admin Password**).
 
 ## Documentation
 

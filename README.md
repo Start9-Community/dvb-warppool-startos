@@ -121,6 +121,8 @@ One host (`main`), five bindings:
 
 The three Stratum bindings declare `transport: 'tcp'`, so StartOS forwards no UDP for them.
 
+**One port for all protocols.** With `[stratum] single_port = true` the plain Stratum port also takes V1 over TLS and Stratum V2; the daemon tells them apart by the first bytes of a connection. The switch is the action **One Stratum Port** or **Admin → Profile → One port for all protocols** in the Web UI; both write the same key. `main.ts` watches the key and restarts the pool when it changes (the daemon reads it only at start), and `interfaces.ts` watches it as well: the `stratum` interface is then named "Stratum (one port)" and says which URL schemes it takes. The TLS and V2 bindings stay in place, so miners set up for their ports keep working. Tested on StartOS 0.4.3 against port 3333: a V1 subscribe is answered, the TLS handshake shows the pool's own certificate (same SPKI as on port 3334), and a Noise Act 1 gets the 234-byte Act 2.
+
 StartOS serves an HTTP binding to the LAN over HTTPS only, on a port it assigns (certificate from the server's own root CA); the plain HTTP port is reachable from other services on the server. So the Web UI and the read-only API are `https://<server>:<assigned port>` for a browser or a tool on the LAN (the Interfaces page shows the addresses), and a tool such as dvb-WarpTune has to trust the server's root CA. The three Stratum bindings are raw TCP on their own ports.
 
 **Client addresses (`trust_proxy_headers` stays off).** The StartOS proxy in front of the two HTTP bindings replaces `X-Forwarded-For` with the address of the client it saw and drops `X-Real-IP`, `Forwarded` and `X-Forwarded-Host` (tested on StartOS 0.4.3: forged headers sent from the LAN never arrive). A client on the LAN therefore cannot forge the header. Another service on the same server can, though: the services share the internal bridge and reach the pool's container port directly, past the proxy (tested: Bitcoin's container port answers from the pool's container). WarpPool trusts the header from any peer once `server.trust_proxy_headers` is on, so the package leaves it off. The consequence: the pool sees every browser as the proxy's address (`10.0.3.1`), which is what the audit log records, and the login throttle counts all clients together instead of per address.
@@ -147,6 +149,7 @@ Everything else is configured in the admin pages of the Web UI, as on every othe
 | `setup`       | Set Payout Address                        | Bitcoin address | Writes `config.toml`; a running pool restarts when the address changed |
 | `admin-login` | Create Admin Login / Reset Admin Password | none            | New random password, shown once; new session secret; a running pool restarts |
 | `bitcoin-ipc` | Bitcoin IPC (experimental)                | toggle          | Writes `store.json`; the pool restarts. Switched on: mounts the IPC directory (once it exists) and creates a task on Bitcoin. Switched off: clears that task |
+| `single-port` | One Stratum Port                          | toggle          | Writes `[stratum] single_port` in `config.toml`; the pool restarts |
 
 ## Tasks
 
@@ -169,6 +172,8 @@ The pool's own health view (node connection, template age, ZMQ) is in the Web UI
 ## Backups and Restore
 
 The `main` volume is backed up as a whole: configuration, secrets (admin login, Stratum V2 authority key, web push keys), the TLS certificate and key, and the database with shares, workers and found blocks. Bitcoin's volumes are never part of it. After a restore neither setup task appears (the Bitcoin ZMQ task only if ZMQ is off there); the pool starts with the restored payout address and admin login.
+
+Tested on StartOS 0.4.3 (backup to a CIFS share, uninstall, restore): the TLS key (SPKI), the Stratum V2 authority key, the admin login and the database came back, and a setting changed after the backup was gone. Two things to know: StartOS leaves a restored service **stopped** until it is started, and it assigns the HTTPS ports of the Web UI and the read-only API anew (the Stratum ports keep their preferred numbers). Bookmarks to the old Web UI port stop working; the Interfaces page shows the new one.
 
 ## Limitations and Differences
 
