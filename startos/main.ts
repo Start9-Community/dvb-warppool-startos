@@ -91,10 +91,27 @@ export const main = sdk.setupMain(async ({ effects }) => {
           .filter({ visibility: 'private' })
           .format('hostname-info')
           .find(({ port }) => port !== null)?.port ?? null
+      // The server's own LAN addresses (IP and .local name): the pool
+      // cannot see them from its container. A string, so that an unchanged
+      // set compares equal and does not restart the pool.
+      const lanHosts = [
+        ...new Set(
+          (
+            host?.bindings[stratumPort]?.interfaces[
+              stratumInterfaceId
+            ]?.addressInfo?.nonLocal
+              .filter({ visibility: 'private' })
+              .format('hostname-info') ?? []
+          ).map(({ hostname }) => hostname),
+        ),
+      ]
+        .sort()
+        .join(',')
       return {
         stratum: lanPort(stratumPort, stratumInterfaceId),
         stratumTls: lanPort(stratumTlsPort, stratumTlsInterfaceId),
         sv2: lanPort(sv2Port, sv2InterfaceId),
+        lanHosts,
       }
     })
     .const()
@@ -223,6 +240,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
     env.DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT = `${advertised.stratumTls}`
   if (advertised?.sv2)
     env.DVB_WARPPOOL_ADVERTISED_SV2_PORT = `${advertised.sv2}`
+  // images that know the variable tell another pool in the LAN from this one
+  if (advertised?.lanHosts) {
+    env.DVB_WARPPOOL_LAN_HOSTS = advertised.lanHosts
+    console.info(`DVB_WARPPOOL_LAN_HOSTS=${advertised.lanHosts}`)
+  }
 
   return sdk.Daemons.of(effects)
     .addOneshot('prepare', {
