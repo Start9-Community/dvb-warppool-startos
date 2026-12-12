@@ -64,6 +64,7 @@ Environment the package sets (the variables the Umbrel app uses, plus the platfo
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_PORT`     | assigned host port    | What the Web UI's Connect dialog shows (see below)                 |
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT` | assigned host port    | as above, TLS                                                      |
 | `DVB_WARPPOOL_ADVERTISED_SV2_PORT`         | assigned host port    | as above, Stratum V2                                               |
+| `DVB_WARPPOOL_LAN_HOSTS`                   | IPv4 and `.local` names | The server's own LAN addresses (see below)                       |
 | `DVB_WARPPOOL_BITCOIN_DATA_MOUNT`          | `/mnt/bitcoind-ipc`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `RUST_LOG`                                 | `info,warppool=info`  | Log level                                                          |
@@ -86,7 +87,7 @@ Bitcoin's `public` volume holds only what Bitcoin publishes for dependents. The 
 
 | File                        | Written by                                 | Keys the package touches                                                                 |
 | --------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `config/config.toml`        | package and WarpPool (admin pages)         | `mining.payout_mode`, `mining.payout_address`, `node.rpc_url`, `node.rpc_cookie_path`, `node.zmq_*`; once: `profile.kind`, `vardiff.*` |
+| `config/config.toml`        | package and WarpPool (admin pages)         | `mining.payout_mode`, `mining.payout_address`, `node.rpc_url`, `node.rpc_cookie_path`, `node.zmq_*`, `stratum.single_port`; once: `profile.kind`, `vardiff.*` |
 | `config/secrets.toml`       | package and WarpPool                       | `admin_username`, `admin_password_hash`, `jwt_secret`; once: `vapid_public_key`, `vapid_private_key` |
 | `store.json`                | package                                    | `useIpc`                                                                                 |
 

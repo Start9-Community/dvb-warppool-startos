@@ -91,16 +91,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
           .filter({ visibility: 'private' })
           .format('hostname-info')
           .find(({ port }) => port !== null)?.port ?? null
-      // The server's own LAN addresses (IP and .local name): the pool
+      // The server's own LAN addresses (IPv4 and .local name): the pool
       // cannot see them from its container. A string, so that an unchanged
-      // set compares equal and does not restart the pool.
+      // set compares equal and does not restart the pool. IPv6 stays out:
+      // temporary IPv6 addresses rotate and would restart the pool each
+      // time (audit S2).
       const lanHosts = [
         ...new Set(
           (
             host?.bindings[stratumPort]?.interfaces[
               stratumInterfaceId
             ]?.addressInfo?.nonLocal
-              .filter({ visibility: 'private' })
+              .filter({ visibility: 'private', kind: ['ipv4', 'mdns'] })
               .format('hostname-info') ?? []
           ).map(({ hostname }) => hostname),
         ),

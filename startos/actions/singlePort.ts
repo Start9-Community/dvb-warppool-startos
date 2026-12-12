@@ -43,6 +43,11 @@ export const singlePort = sdk.Action.withInput(
 
   // the execution function
   async ({ effects, input }) => {
+    // Unchanged: leave config.toml as it is (a merge rewrites the whole
+    // file and drops its comments).
+    const current =
+      (await configToml.read((c) => c.stratum?.single_port).once()) ?? false
+    if (current === input.singlePort) return
     // main.ts and interfaces.ts watch the key: the pool restarts and the
     // Stratum interface changes its name and description
     await configToml.merge(effects, {
