@@ -68,7 +68,7 @@ Environment the package sets (the variables the Umbrel app uses, plus the platfo
 | `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`   | Only with Bitcoin IPC switched on and its directory mounted        |
 | `RUST_LOG`                                 | `info,warppool=info`  | Log level                                                          |
 
-`DVB_WARPPOOL_PLATFORM` is read by images newer than 1.54.2; an older image ignores it and behaves like any Docker install. See [What the Web UI Hides or Words Differently](#what-the-web-ui-hides-or-words-differently).
+`DVB_WARPPOOL_PLATFORM` is read by images newer than 1.55.0; an older image ignores it and behaves like any Docker install. See [What the Web UI Hides or Words Differently](#what-the-web-ui-hides-or-words-differently).
 
 The three `ADVERTISED` variables are set only once StartOS reports a LAN port for the binding.
 
@@ -189,7 +189,7 @@ The `main` volume is backed up as a whole: configuration, secrets (admin login, 
 
 ## What the Web UI Hides or Words Differently
 
-With `DVB_WARPPOOL_PLATFORM=startos` the daemon reports `platform: "startos"` in `/api/overview`, and the Web UI (images newer than 1.54.2) adapts:
+With `DVB_WARPPOOL_PLATFORM=startos` the daemon reports `platform: "startos"` in `/api/overview`, and the Web UI (images newer than 1.55.0) adapts:
 
 | Page | On StartOS |
 | --- | --- |
