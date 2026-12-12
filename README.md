@@ -256,7 +256,7 @@ ports:
   api: 18339 (preferred external 18335)
 dependencies:
   bitcoind: required, running, health check bitcoind
-actions: [setup, admin-login, bitcoin-ipc]
+actions: [setup, admin-login, bitcoin-ipc, single-port]
 health_checks: [primary, ui]
 backup_volumes: [main]
 tls: passthrough (pool's own self-signed certificate)
