@@ -3,7 +3,7 @@ import { sdk } from '../sdk'
 
 // WarpPool adds keys of its own on first start (the Stratum V2 authority
 // key) and when the admin pages save credentials; the loose object keeps
-// them. The web push keys are made by this package (see main.ts).
+// them. Init seeds the web push keys when missing.
 const shape = z.looseObject({
   admin_username: z.string().optional(),
   admin_password_hash: z.string().optional(),

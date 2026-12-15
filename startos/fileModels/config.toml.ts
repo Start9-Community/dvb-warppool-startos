@@ -17,6 +17,8 @@ const shape = z.looseObject({
       rpc_cookie_path: z.string().optional(),
       zmq_hashblock_addr: z.string().optional(),
       zmq_rawblock_addr: z.string().optional(),
+      template_source: z.string().optional(),
+      ipc_socket_path: z.string().optional(),
     })
     .optional(),
   stratum: z
@@ -44,4 +46,12 @@ export const configToml = FileHelper.toml(
     subpath: 'config/config.toml',
   },
   shape,
+)
+
+/** Maps WarpPool's automatic mode to strict IPC. */
+export const normalizeTemplateSource = (source: string | undefined) =>
+  source === 'auto' ? 'ipc' : (source ?? 'gbt')
+
+export const templateSource = configToml.read((c) =>
+  normalizeTemplateSource(c.node?.template_source),
 )

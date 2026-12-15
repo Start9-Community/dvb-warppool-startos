@@ -17,6 +17,7 @@ Docker), so it does not matter where you found the problem. Please
 include your StartOS version and the package version.
 
 Expected response times:
+
 - First reply: 72 hours
 - Triage and severity: 7 days
 - Fix plan: 14 days
@@ -25,6 +26,7 @@ Expected response times:
 ## What this package adds
 
 Besides the pool itself, reports may cover what this package adds:
+
 - the actions (payout address, admin login, Bitcoin IPC, one Stratum port)
   and what they write to the pool's config;
 - the service interfaces and which ports StartOS exposes;

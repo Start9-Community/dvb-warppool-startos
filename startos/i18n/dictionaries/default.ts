@@ -14,11 +14,12 @@ const dict = {
 
   // actions/bitcoinIpc.ts
   'Use Bitcoin IPC': 9,
-  "Get block templates over Bitcoin's IPC socket instead of RPC and ZMQ. New work reaches your miners a little faster after each block. Whenever the socket is missing or does not answer, the pool uses RPC and ZMQ instead.": 10,
+  "Get block templates over Bitcoin's IPC socket instead of over RPC. New work reaches your miners a little faster after each block. While this is on, the pool needs IPC in Bitcoin, does not start without it, and has no GBT fallback for block templates.": 10,
   'Bitcoin IPC (experimental)': 11,
   "Choose whether the pool uses Bitcoin's IPC mining interface for block templates.": 12,
-  "This mounts the IPC directory of Bitcoin's data volume read-only into the pool and asks you to enable IPC in Bitcoin, which restarts Bitcoin. Until you have done that, the pool keeps mining over RPC and ZMQ. IPC is an experimental feature of Bitcoin Core. The pool restarts now and, if IPC still has to be enabled in Bitcoin, once more after Bitcoin has restarted.": 13,
+  "The pool will not start until IPC is enabled in Bitcoin: a critical task for it appears among dvb-WarpPool's tasks, and running it restarts Bitcoin. IPC is experimental in Bitcoin. Switching this on or off restarts the pool.": 13,
   'Enable IPC in Bitcoin so that dvb-WarpPool can use its mining interface': 14,
+  'Bitcoin IPC requires a compatible Bitcoin package. Install one or turn off Bitcoin IPC.': 50,
 
   // actions/setup.ts
   'Payout Address': 15,
@@ -48,8 +49,6 @@ const dict = {
   'Pool statistics as JSON, read-only and without login, for tools such as dvb-WarpTune': 33,
 
   // main.ts
-  'Bitcoin has no IPC directory yet, so the pool uses RPC and ZMQ. Run the action "Enable IPC" in Bitcoin; once Bitcoin has restarted, the pool restarts and uses IPC from then on.': 42,
-  'Could not create the keys for background push. Push stays off until the next start.': 43,
   'Starting dvb-WarpPool!': 34,
   'Bitcoin is not yet reachable on the internal network. Ensure it is installed and running.': 35,
   'No payout address yet. Run the action "Set Payout Address".': 36,
@@ -66,6 +65,14 @@ const dict = {
   'The plain Stratum port also takes Stratum V1 over TLS and Stratum V2, so a miner needs only one port number, whatever protocol it speaks. The TLS and V2 ports stay open as well.': 47,
   'One Stratum Port': 48,
   'Choose whether the plain Stratum port takes all three protocols. The same switch is in the Web UI under Admin → Profile → One port for all protocols.': 49,
+  // main.ts: template health check
+  'Block Templates': 51,
+  'Could not read block template status from WarpPool': 52,
+  'No fresh block template from Bitcoin for too long. Miners are refused until templates arrive again.': 53,
+  'WarpPool’s miner gate is off': 54,
+  'Waiting for the first block template': 55,
+  'Block templates are arriving': 56,
+  'Waiting for Bitcoin IPC configuration': 57,
 } as const
 
 /**
