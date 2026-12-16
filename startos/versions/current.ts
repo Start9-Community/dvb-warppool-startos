@@ -66,7 +66,9 @@ Notes de publication du projet : ${upstreamReleaseNotes}`,
     },
     down: async ({ effects }) => {
       await configToml.merge(effects, {
-        node: { template_source: templateSourceForIpc(await ipcEnabled.once()) },
+        node: {
+          template_source: templateSourceForIpc(await ipcEnabled.once()),
+        },
       })
     },
   },
