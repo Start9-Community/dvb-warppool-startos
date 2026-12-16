@@ -10,7 +10,7 @@ export const manifest = setupManifest({
   marketingUrl: 'https://warppool.org',
   donationUrl: 'https://warppool.org/donate/',
   description: { short, long },
-  volumes: ['main'],
+  volumes: ['main', 'startos'],
   images: {
     warppool: {
       source: {

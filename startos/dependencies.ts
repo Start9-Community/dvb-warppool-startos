@@ -2,7 +2,7 @@ import type { T } from '@start9labs/start-sdk'
 import { autoconfig } from 'bitcoin-core-startos/startos/actions/config/autoconfig'
 import { ipc as bitcoindIpc } from 'bitcoin-core-startos/startos/actions/ipc'
 import { bitcoinIpc } from './actions/bitcoinIpc'
-import { templateSource } from './fileModels/config.toml'
+import { ipcEnabled } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { bitcoindDescription } from './manifest/i18n'
 import { sdk } from './sdk'
@@ -40,7 +40,7 @@ const bitcoind = sdk.Dependency.required('bitcoind', {
     })
   })
   .withInit(async (effects) => {
-    if ((await templateSource.const(effects)) !== 'ipc') {
+    if (!(await ipcEnabled.const(effects))) {
       await sdk.action.clearTask(effects, bitcoinIpcTaskId)
       return
     }

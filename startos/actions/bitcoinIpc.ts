@@ -1,11 +1,7 @@
-import { configToml, templateSource } from '../fileModels/config.toml'
+import { ipcEnabled, storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import {
-  bitcoindIpcSocketPath,
-  bitcoindIpcUnsupported,
-  getBitcoindIpcSupport,
-} from '../utils'
+import { bitcoindIpcUnsupported, getBitcoindIpcSupport } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -42,18 +38,13 @@ export const bitcoinIpc = sdk.Action.withInput(
 
   // pre-fill the form
   async ({ effects }) => ({
-    useIpc: (await templateSource.once()) === 'ipc',
+    useIpc: (await ipcEnabled.once()) ?? false,
   }),
 
   // the execution function
   async ({ effects, input }) => {
     if (input.useIpc && !(await getBitcoindIpcSupport(effects).once()))
       throw new Error(i18n(bitcoindIpcUnsupported))
-    await configToml.merge(effects, {
-      node: {
-        template_source: input.useIpc ? 'ipc' : 'gbt',
-        ipc_socket_path: bitcoindIpcSocketPath,
-      },
-    })
+    await storeJson.merge(effects, { useIpc: input.useIpc })
   },
 )

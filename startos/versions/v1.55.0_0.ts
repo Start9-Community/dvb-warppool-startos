@@ -10,7 +10,6 @@ export const v_1_55_0_0 = VersionInfo.of({
     fr_FR: 'Version initiale pour StartOS',
   },
   migrations: {
-    up: async ({ effects }) => {},
     down: IMPOSSIBLE,
   },
 })

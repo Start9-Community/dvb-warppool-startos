@@ -47,11 +47,3 @@ export const configToml = FileHelper.toml(
   },
   shape,
 )
-
-/** Maps WarpPool's automatic mode to strict IPC. */
-export const normalizeTemplateSource = (source: string | undefined) =>
-  source === 'auto' ? 'ipc' : (source ?? 'gbt')
-
-export const templateSource = configToml.read((c) =>
-  normalizeTemplateSource(c.node?.template_source),
-)

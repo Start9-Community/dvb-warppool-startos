@@ -79,7 +79,7 @@ Some hints in the Web UI name commands or files of an installation without Start
 
 ## Backups
 
-A StartOS backup of dvb-WarpPool contains its configuration, its secrets (admin login, Stratum V2 key), the TLS certificate and key, and its database with the share and block history.
+A StartOS backup of dvb-WarpPool contains its configuration, the Bitcoin IPC selection, its secrets (admin login, Stratum V2 key), the TLS certificate and key, and its database with the share and block history.
 
 After a restore:
 
