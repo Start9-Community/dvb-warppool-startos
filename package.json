@@ -1,15 +1,11 @@
 {
   "name": "dvb-warppool-startos",
   "private": true,
-  "scripts": {
-    "check": "tsc --noEmit"
-  },
   "dependencies": {
     "@start9labs/start-sdk": "5.0.1",
-    "bitcoin-core-startos": "github:Start9Labs/bitcoin-core-startos#471e7aaf09d240532bb15fb1d1d041fcd5fb4ac2"
+    "bitcoin-core-startos": "github:Start9Labs/bitcoin-core-startos#next/32.x"
   },
   "overrides": {
-    "@start9labs/start-sdk": "$@start9labs/start-sdk",
-    "tor-startos": "github:Start9Labs/tor-startos#b4ece359856146c6bb632e69ab1359aaa8eeeeb2"
+    "@start9labs/start-sdk": "$@start9labs/start-sdk"
   }
 }

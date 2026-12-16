@@ -1,6 +1,12 @@
 # dvb-WarpPool
 
-dvb-WarpPool is a solo Bitcoin mining pool that runs on your own node. A block found by one of your miners pays its full reward to your own address; the pool never holds funds.
+## Documentation
+
+- [User manual](https://docs.warppool.org/general-guide.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/manual-src/general-manual-en.html)) — the operator's manual for the Web UI: dashboard, devices, admin pages
+- [Configuration reference](https://docs.warppool.org/configuration-reference.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/configuration-reference.md)) — every setting the admin pages write
+- [Setup health checks](https://docs.warppool.org/health-checks.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/health-checks.md)) — what each warning under Admin → Health means
+- [Notifications](https://docs.warppool.org/notifications.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/notifications.md)) — push, ntfy, Telegram and webhook alerts
+- [Troubleshooting](https://docs.warppool.org/troubleshooting.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/troubleshooting.md)) — common problems and their fixes
 
 ## First steps
 
@@ -10,8 +16,6 @@ dvb-WarpPool is a solo Bitcoin mining pool that runs on your own node. A block f
 4. Start dvb-WarpPool and open the **Web UI** from the service's **Interfaces** page.
 
 While Bitcoin is still syncing, the Web UI is up but miners get no work. Mining starts by itself once the node has caught up.
-
-dvb-WarpPool needs StartOS 0.4.3 or later.
 
 ### Small disks: switch off block filters in Bitcoin first
 
@@ -23,11 +27,11 @@ Unless another service of yours needs block filters, switch off **Compute Compac
 
 Open the service's **Interfaces** page for the exact addresses. The ports are these unless another service on your server already uses one, in which case StartOS assigns a different port and shows it there. (**Connect** in the Web UI shows the same addresses, except where StartOS had to assign a different port.)
 
-| Protocol               | URL                                 |
-| ---------------------- | ----------------------------------- |
-| Stratum V1             | `stratum+tcp://<your-server>:3333`  |
-| Stratum V1 over TLS    | `stratum+ssl://<your-server>:3334`  |
-| Stratum V2             | `stratum2+tcp://<your-server>:18336` |
+| Protocol            | URL                                  |
+| ------------------- | ------------------------------------ |
+| Stratum V1          | `stratum+tcp://<your-server>:3333`   |
+| Stratum V1 over TLS | `stratum+ssl://<your-server>:3334`   |
+| Stratum V2          | `stratum2+tcp://<your-server>:18336` |
 
 - **Username**: a Bitcoin address of yours, optionally followed by a dot and a worker name (`bc1q…xyz.garage`). It names the miner in the Web UI; a found block always pays to the payout address you set in StartOS.
 - **Password**: anything (`x`).
@@ -35,6 +39,10 @@ Open the service's **Interfaces** page for the exact addresses. The ports are th
 - **TLS**: the pool uses its own self-signed certificate. Most miner firmware accepts it without further steps; firmware that pins the pool's key (such as dvb-WarpAxe) shows a fingerprint you can compare with the one under **Connect**.
 
 Use a LAN address of your server (its `.local` name or IP address) for miners.
+
+### Your home IP and outside services
+
+The pool itself reaches out to mempool.space every few minutes for the Bitcoin price and the difficulty forecast, and to any notification service, webhook or energy provider you set up in the admin pages. Each of them sees the address your server's traffic leaves from. If you publish dvb-WarpPool through a tunnel to keep your home IP private, send its outbound traffic through that tunnel too. If you use a tunnel for another reason, such as a port your router cannot forward, there is nothing to change.
 
 ## Miner cards in the Web UI
 
@@ -45,7 +53,7 @@ The pool runs on the server's internal network, so it cannot find the miners on 
 - **Set Payout Address**: change the address that receives the block reward. The pool restarts.
 - **Create Admin Login / Reset Admin Password**: create the admin login or replace its password with a new random one. The pool restarts and open admin sessions are signed out.
 - **One Stratum Port**: let the Stratum V1 port (3333) also take Stratum V1 over TLS and Stratum V2, so every miner can use the same port number, whatever protocol it speaks (`stratum+tcp://`, `stratum+ssl://` or `stratum2+tcp://`). The TLS and V2 ports stay open as well. The same switch is in the Web UI under **Admin → Profile → One port for all protocols**. Switching it restarts the pool.
-- **Bitcoin IPC (experimental)**: let the pool get block templates over Bitcoin Core's IPC interface. This needs IPC enabled in Bitcoin (a task for it appears among dvb-WarpPool's tasks; running it restarts Bitcoin) and a Bitcoin Core version that offers the mining interface. Until IPC is enabled in Bitcoin, and whenever Bitcoin does not answer over IPC, the pool uses RPC and ZMQ as before. Switching the option on or off restarts the pool. As long as the option is on and Bitcoin has never run with IPC enabled, the pool also restarts each time Bitcoin has restarted, to look for IPC again. **Admin → Health** in the Web UI shows under **Template source** which one is in use: GBT (RPC and ZMQ) or IPC. If it still shows GBT a few minutes after you have enabled IPC in Bitcoin, restart dvb-WarpPool once.
+- **Bitcoin IPC (experimental)**: get block templates over IPC instead of RPC. You can switch it on only with a compatible Bitcoin package. If IPC is off in Bitcoin, run **Enable IPC** from dvb-WarpPool's tasks. That restarts Bitcoin. If you restore the pool or switch to a Bitcoin package that does not support IPC, use **Bitcoin IPC (experimental)** in the pool's tasks to turn it off, or install a compatible Bitcoin package. With IPC on, the pool never falls back to GBT for block templates. If IPC stops delivering long enough for WarpPool to disconnect miners, **Block Templates** reports that in StartOS. Miners can switch to a fallback pool if they have one configured. **Admin → Health** in the Web UI shows which source the pool is using.
 
 Everything else (difficulty, notifications, miners, electricity price, appearance) is set in the admin pages of the Web UI.
 
@@ -53,19 +61,19 @@ Everything else (difficulty, notifications, miners, electricity price, appearanc
 
 The manual describes dvb-WarpPool for every platform. On StartOS nearly all of it applies as written; these points differ:
 
-| In the manual | On StartOS |
-| --- | --- |
-| Updates (**Admin → Update**) | Update the service in StartOS. The page shows only the installed version. |
-| Uninstalling the pool (**Admin → Profile**) | Use **Uninstall** on the service in StartOS. |
-| Payout address in `config.toml` | The action **Set Payout Address**. |
-| Resetting the admin password on the command line | The action **Reset Admin Password**. |
-| Editing `bitcoin.conf` and restarting Bitcoin Core (**Admin → Bitcoin Core**) | Not available. Bitcoin's settings are in the Bitcoin service. |
-| Choosing the template source, GBT or IPC (**Admin → Bitcoin Core**) | The pool chooses by itself. The action **Bitcoin IPC (experimental)** is the switch. |
-| Finding miners without an address range; adding miners by their `.local` name | Not available. Scan an address range or add miners by IP address (see "Miner cards in the Web UI"). |
-| Keys for background push (**Admin → Notifications**) | The service creates them. The browser must trust your server's Root CA, as for every StartOS service. |
-| Solar provider **Home Assistant** | Not available. **Generic HTTP** reads a source on your LAN. |
-| Audit log and login lock by browser address | Every browser reaches the pool through StartOS and arrives with the same internal address. The audit log cannot tell browsers apart, and after ten login attempts within five minutes the login is locked for every browser until those five minutes are over. Miners keep their own addresses. |
-| Times of a time-of-use electricity tariff | Enter them in UTC. |
+| In the manual                                                                 | On StartOS                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Updates (**Admin → Update**)                                                  | Update the service in StartOS. The page shows only the installed version.                                                                                                                                                                                                                       |
+| Uninstalling the pool (**Admin → Profile**)                                   | Use **Uninstall** on the service in StartOS.                                                                                                                                                                                                                                                    |
+| Payout address in `config.toml`                                               | The action **Set Payout Address**.                                                                                                                                                                                                                                                              |
+| Resetting the admin password on the command line                              | The action **Reset Admin Password**.                                                                                                                                                                                                                                                            |
+| Editing `bitcoin.conf` and restarting Bitcoin (**Admin → Bitcoin Core**)      | Not available. Bitcoin's settings are in the Bitcoin service.                                                                                                                                                                                                                                   |
+| Choosing the template source, GBT or IPC (**Admin → Bitcoin Core**)           | The action **Bitcoin IPC (experimental)** is the switch.                                                                                                                                                                                                                                        |
+| Finding miners without an address range; adding miners by their `.local` name | Not available. Scan an address range or add miners by IP address (see "Miner cards in the Web UI").                                                                                                                                                                                             |
+| Keys for background push (**Admin → Notifications**)                          | The service creates them. The browser must trust your server's Root CA, as for every StartOS service.                                                                                                                                                                                           |
+| Solar provider **Home Assistant**                                             | Not available. **Generic HTTP** reads a source on your LAN.                                                                                                                                                                                                                                     |
+| Audit log and login lock by browser address                                   | Every browser reaches the pool through StartOS and arrives with the same internal address. The audit log cannot tell browsers apart, and after ten login attempts within five minutes the login is locked for every browser until those five minutes are over. Miners keep their own addresses. |
+| Times of a time-of-use electricity tariff                                     | Enter them in UTC.                                                                                                                                                                                                                                                                              |
 
 Some hints in the Web UI name commands or files of an installation without StartOS (`systemctl`, `dvb-warppool-cli`, `config.toml`). On StartOS they do not apply; where an action above covers the setting, use the action.
 
@@ -78,8 +86,3 @@ After a restore:
 - **Start** dvb-WarpPool: StartOS leaves a restored service stopped.
 - Open the Web UI again from the **Interfaces** page. StartOS may assign it a new port, so an old bookmark can stop working. The Stratum ports stay the same, and so do the TLS fingerprint and the Stratum V2 key, so your miners need no changes.
 - Sign in with the admin password you had at the time of the backup (the one from the action **Create Admin Login** or **Reset Admin Password**).
-
-## Documentation
-
-- Manual and source: <https://git.warppool.org/dvb-projekt/dvb-WarpPool>
-- Website: <https://warppool.org>

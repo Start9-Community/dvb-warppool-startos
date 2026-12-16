@@ -5,7 +5,7 @@ export const manifest = setupManifest({
   id: 'dvb-warppool',
   title: 'dvb-WarpPool',
   license: 'AGPL-3.0',
-  packageRepo: 'https://github.com/dvb-projekt/warppool-startos',
+  packageRepo: 'https://github.com/Start9-Community/dvb-warppool-startos',
   upstreamRepo: 'https://git.warppool.org/dvb-projekt/dvb-WarpPool',
   marketingUrl: 'https://warppool.org',
   donationUrl: 'https://warppool.org/donate/',
@@ -14,7 +14,8 @@ export const manifest = setupManifest({
   images: {
     warppool: {
       source: {
-        dockerTag: 'git.warppool.org/dvb-projekt/dvb-warppool:1.55.0',
+        dockerTag:
+          'git.warppool.org/dvb-projekt/dvb-warppool:1.55.0@sha256:3308f0f4d55e6cf3cd13cddc798fe8816fd730bb204722d2728d10f810aa41d4',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
