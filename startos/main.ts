@@ -1,11 +1,8 @@
 import { manifest as bitcoinManifest } from 'bitcoin-core-startos/startos/manifest'
 import { rpcCookieName, rpcVolumeId } from 'bitcoin-core-startos/startos/utils'
 import { checkBitcoind } from './dependencies'
-import {
-  configToml,
-  normalizeTemplateSource,
-  templateSource,
-} from './fileModels/config.toml'
+import { configToml } from './fileModels/config.toml'
+import { ipcEnabled } from './fileModels/store.json'
 import { i18n } from './i18n'
 import {
   mainHostId,
@@ -30,6 +27,7 @@ import {
   stratumPort,
   stratumTlsPort,
   sv2Port,
+  templateSourceForIpc,
   uiPort,
   volumeMountpoint,
 } from './utils'
@@ -37,7 +35,7 @@ import {
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting dvb-WarpPool!'))
 
-  const useIpc = (await templateSource.const(effects)) === 'ipc'
+  const useIpc = (await ipcEnabled.const(effects)) ?? false
   await checkBitcoind(effects, useIpc)
 
   const bitcoind = await getBitcoindBridge(effects)
@@ -69,7 +67,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       rpc_cookie_path: `${bitcoindMountpoint}/${rpcCookieName}`,
       zmq_hashblock_addr: `tcp://${bitcoind.zmq}`,
       zmq_rawblock_addr: `tcp://${bitcoind.zmq}`,
-      template_source: normalizeTemplateSource(config.node?.template_source),
       ipc_socket_path: bitcoindIpcSocketPath,
     }
     if (
@@ -87,36 +84,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // restarts the pool, which is rare and re-reads everything.
   const advertised = await sdk.host
     .getOwn(effects, mainHostId, (host) => {
-      const lanPort = (internalPort: number, interfaceId: string) =>
+      const lanAddresses = (internalPort: number, interfaceId: string) =>
         host?.bindings[internalPort]?.interfaces[
           interfaceId
-        ]?.addressInfo?.nonLocal
-          .filter({ visibility: 'private' })
-          .format('hostname-info')
-          .find(({ port }) => port !== null)?.port ?? null
-      // The server's own LAN addresses (IPv4 and .local name): the pool
-      // cannot see them from its container. A string, so that an unchanged
-      // set compares equal and does not restart the pool. IPv6 stays out:
-      // temporary IPv6 addresses rotate and would restart the pool each
-      // time (audit S2).
-      const lanHosts = [
-        ...new Set(
-          (
-            host?.bindings[stratumPort]?.interfaces[
-              stratumInterfaceId
-            ]?.addressInfo?.nonLocal
-              .filter({ visibility: 'private', kind: ['ipv4', 'mdns'] })
-              .format('hostname-info') ?? []
-          ).map(({ hostname }) => hostname),
-        ),
-      ]
-        .sort()
-        .join(',')
+        ]?.addressInfo?.nonLocal.filter({ visibility: 'private' }).hostnames ??
+        []
+      const stratum = lanAddresses(stratumPort, stratumInterfaceId)
+      const stratumTls = lanAddresses(stratumTlsPort, stratumTlsInterfaceId)
+      const sv2 = lanAddresses(sv2Port, sv2InterfaceId)
+      const lanPort = (addresses: ReturnType<typeof lanAddresses>) =>
+        addresses.find(({ port }) => port !== null)?.port ?? null
       return {
-        stratum: lanPort(stratumPort, stratumInterfaceId),
-        stratumTls: lanPort(stratumTlsPort, stratumTlsInterfaceId),
-        sv2: lanPort(sv2Port, sv2InterfaceId),
-        lanHosts,
+        stratum: lanPort(stratum),
+        stratumTls: lanPort(stratumTls),
+        sv2: lanPort(sv2),
+        // WarpPool treats unlisted LAN hosts as other pools.
+        lanHosts: [
+          ...new Set(
+            [...stratum, ...stratumTls, ...sv2].map(({ hostname }) => hostname),
+          ),
+        ]
+          .sort()
+          .join(','),
       }
     })
     .const()
@@ -162,6 +151,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     // StartOS and hides what StartOS does itself).
     DVB_WARPPOOL_DEPLOY: 'docker',
     DVB_WARPPOOL_PLATFORM: 'startos',
+    DVB_WARPPOOL_TEMPLATE_SOURCE: templateSourceForIpc(useIpc),
     DVB_WARPPOOL_STRATUM_TLS_LISTEN: `[::]:${stratumTlsPort}`,
     DVB_WARPPOOL_SV2_LISTEN: `[::]:${sv2Port}`,
     DVB_WARPPOOL_API_READONLY_LISTEN: `0.0.0.0:${apiPort}`,

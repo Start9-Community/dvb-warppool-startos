@@ -10,7 +10,7 @@ The latest release (pre-releases excluded) on the main repository:
 curl -s 'https://git.warppool.org/api/v1/repos/dvb-projekt/dvb-WarpPool/releases/latest' | jq -r '.tag_name'
 ```
 
-The tag carries a leading `v` (`v1.55.0`); the image tag does not (`1.55.0`).
+The tag carries a leading `v` (`v1.57.0`); the image tag does not (`1.57.0`).
 
 ## Applying the bump
 

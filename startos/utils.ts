@@ -41,6 +41,9 @@ export const bitcoindIpcSubpath = 'ipc'
 export const bitcoindIpcSocketName = 'bitcoin-core.sock'
 export const bitcoindIpcSocketPath = `${bitcoindIpcMountpoint}/${bitcoindIpcSocketName}`
 
+export const templateSourceForIpc = (useIpc: boolean | null) =>
+  useIpc ? 'ipc' : 'gbt'
+
 const minBitcoindIpcVersion = ExtendedVersion.parse('31.2:4')
 export const bitcoindIpcUnsupported =
   'Bitcoin IPC requires a compatible Bitcoin package. Install one or turn off Bitcoin IPC.'

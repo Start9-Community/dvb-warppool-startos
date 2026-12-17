@@ -10,12 +10,12 @@ export const manifest = setupManifest({
   marketingUrl: 'https://warppool.org',
   donationUrl: 'https://warppool.org/donate/',
   description: { short, long },
-  volumes: ['main'],
+  volumes: ['main', 'startos'],
   images: {
     warppool: {
       source: {
         dockerTag:
-          'git.warppool.org/dvb-projekt/dvb-warppool:1.55.0@sha256:3308f0f4d55e6cf3cd13cddc798fe8816fd730bb204722d2728d10f810aa41d4',
+          'git.warppool.org/dvb-projekt/dvb-warppool:1.57.0@sha256:4402a55ecabe0b4977d79e1e051d1fe81a80b71024cd3066b67eea74f057ea19',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,

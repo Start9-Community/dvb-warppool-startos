@@ -57,13 +57,14 @@ Environment the package sets (the variables the Umbrel app uses, plus the platfo
 | ------------------------------------------ | ----------------------- | ------------------------------------------------------------------ |
 | `DVB_WARPPOOL_DEPLOY`                      | `docker`                | Container deploy: the admin pages hide the `bitcoin.conf` editor   |
 | `DVB_WARPPOOL_PLATFORM`                    | `startos`               | Which platform: the Web UI words its hints for StartOS (see below) |
+| `DVB_WARPPOOL_TEMPLATE_SOURCE`             | `gbt` or `ipc`          | Template source selected in StartOS, overriding the TOML field     |
 | `DVB_WARPPOOL_STRATUM_TLS_LISTEN`          | `[::]:3334`             | Stratum V1 over TLS; certificate self-signed under `data/tls/`     |
 | `DVB_WARPPOOL_SV2_LISTEN`                  | `[::]:18336`            | Stratum V2; the authority key is created on first start            |
 | `DVB_WARPPOOL_API_READONLY_LISTEN`         | `0.0.0.0:18339`         | GET-only API without login and admin routes                        |
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_PORT`     | assigned host port      | What the Web UI's Connect dialog shows (see below)                 |
 | `DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT` | assigned host port      | as above, TLS                                                      |
 | `DVB_WARPPOOL_ADVERTISED_SV2_PORT`         | assigned host port      | as above, Stratum V2                                               |
-| `DVB_WARPPOOL_LAN_HOSTS`                   | IPv4 and `.local` names | The server's own LAN addresses (see below)                         |
+| `DVB_WARPPOOL_LAN_HOSTS`                   | Stratum LAN hostnames   | The server's own LAN addresses (see below)                         |
 | `DVB_WARPPOOL_BITCOIN_DATA_MOUNT`          | `/mnt/bitcoind-ipc`     | Only with Bitcoin IPC switched on                                  |
 | `APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH`     | `bitcoin-core.sock`     | Only with Bitcoin IPC switched on                                  |
 | `RUST_LOG`                                 | `info,warppool=info`    | Log level                                                          |
@@ -74,11 +75,12 @@ The three `ADVERTISED` variables are set only once StartOS reports a LAN port fo
 
 ## Volume and Data Layout
 
-The package keeps all of WarpPool's state on one volume and mounts two small parts of Bitcoin's volumes read-only.
+The package keeps WarpPool's state on `main` and the StartOS IPC selection on `startos`. It mounts two parts of Bitcoin's volumes read-only.
 
 | Volume                             | Mount Point         | Purpose                                                              |
 | ---------------------------------- | ------------------- | -------------------------------------------------------------------- |
 | `main`                             | `/warppool`         | `config/config.toml`, `config/secrets.toml`, `data/` (database, TLS) |
+| `startos`                          | Not mounted         | `store.json` with the StartOS IPC selection                         |
 | `bitcoind` / `public`              | `/mnt/bitcoind`     | Read-only. Bitcoin's RPC `.cookie`                                   |
 | `bitcoind` / `main`, subpath `ipc` | `/mnt/bitcoind-ipc` | Read-only, **only** with Bitcoin IPC switched on. The IPC socket     |
 
@@ -86,19 +88,20 @@ Bitcoin's `public` volume holds only what Bitcoin publishes for dependents. The 
 
 ## File Models
 
-The package and WarpPool's admin pages both write the two TOML files on the main volume.
+The package and WarpPool's admin pages both write the two TOML files on `main`. Only the package writes `store.json` on `startos`.
 
 | File                  | Written by                         | Keys the package touches                                                                                                                                                                                      |
 | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/config.toml`  | package and WarpPool (admin pages) | `mining.payout_mode`, `mining.payout_address`, `node.rpc_url`, `node.rpc_cookie_path`, `node.zmq_*`, `node.ipc_socket_path`, `node.template_source`, `stratum.single_port`; once: `profile.kind`, `vardiff.*` |
+| `config/config.toml`  | package and WarpPool (admin pages) | `mining.payout_mode`, `mining.payout_address`, `node.rpc_url`, `node.rpc_cookie_path`, `node.zmq_*`, `node.ipc_socket_path`, `stratum.single_port`; once: `profile.kind`, `vardiff.*`; during downgrade: `node.template_source` |
 | `config/secrets.toml` | package and WarpPool               | `admin_username`, `admin_password_hash`, `jwt_secret`; seed when missing: `vapid_public_key`, `vapid_private_key`                                                                                             |
+| `store.json`          | package                            | `useIpc` |
 
 Both TOML models are loose: every key the package does not name belongs to WarpPool and passes through untouched. Ownership, key by key:
 
 - **Re-asserted on every start:** the `node` connection fields. RPC and ZMQ reach Bitcoin over `startos.internal` using the ports StartOS assigns.
 - **Written only by an action:** `mining.payout_mode` and `mining.payout_address` (Set Payout Address), `stratum.single_port` (One Stratum Port; the admin pages write the same key), and `admin_username`, `admin_password_hash` and `jwt_secret` (Create Admin Login / Reset Admin Password). An edit in the admin pages survives until the action runs again.
 - **Seeded once, then WarpPool's:** `profile.kind` and the three `vardiff` values, written by the first Set Payout Address only when no profile is set; and the web push key pair, made at install with `dvb-warppool-cli gen-vapid-keys` because the daemon does not create one.
-- `node.template_source` is the one record of which mode is selected. Both the Bitcoin IPC action and WarpPool's admin pages can write it. The mount and the Bitcoin task treat `auto` as strict `ipc`, and the package writes the canonical source alongside the socket path before starting WarpPool.
+- `store.json` owns the IPC selection and defaults to GBT. The package uses that selection for the Bitcoin task, the socket mount, and the daemon's template source. The admin page can save a fee delta without changing the selection.
 
 ## Dependencies
 
@@ -128,7 +131,7 @@ The package declares one host (`main`) with five bindings: two HTTP bindings for
 
 The three Stratum bindings declare `transport: 'tcp'`, so StartOS forwards no UDP for them. Their listeners are bound to `[::]`, so they take IPv4 and IPv6 clients alike; WarpPool shows an IPv4 client reaching the dual-stack socket as IPv4 and counts it that way for its per-address limits and bans. The two HTTP listeners stay on `0.0.0.0`, because StartOS's proxy reaches them over IPv4.
 
-**The server's own LAN addresses.** From inside its container the pool sees only its container address, so it cannot tell a miner set to this server from one set to another pool on the LAN. `main.ts` passes the LAN addresses StartOS reports for the Stratum binding (IPv4 addresses and the `.local` name; IPv6 addresses are left out because temporary ones rotate and would restart the pool) as `DVB_WARPPOOL_LAN_HOSTS` and logs them at start. With them the Devices page and the "miner mines elsewhere" alert treat a miner set to another LAN address as mining elsewhere. An older image ignores the variable.
+**The server's own LAN addresses.** WarpPool cannot see the server's LAN addresses from its container. The package passes the addresses that StartOS publishes on all Stratum interfaces as `DVB_WARPPOOL_LAN_HOSTS`. When the list is nonempty, the Devices page and the "miner mines elsewhere" alert distinguish the pool's addresses from other LAN addresses. The pool restarts when the published list changes.
 
 **One port for all protocols.** With `[stratum] single_port = true` the plain Stratum port also takes V1 over TLS and Stratum V2; the daemon tells them apart by the first bytes of a connection. The switch is the action **One Stratum Port** or **Admin → Profile → One port for all protocols** in the Web UI; both write the same key. `main.ts` watches the key and restarts the pool when it changes (the daemon reads it only at start), and `interfaces.ts` watches it as well: the `stratum` interface is then named "Stratum (one port)" and says which URL schemes it takes. The TLS and V2 bindings stay in place, so miners set up for their ports keep working. Tested on a test server against port 3333: a V1 subscribe is answered, the TLS handshake shows the pool's own certificate (same SPKI as on port 3334), and a Noise Act 1 gets the 234-byte Act 2.
 
@@ -180,7 +183,7 @@ Two health checks report whether the pool's own ports are listening, and a third
 
 ## Backups and Restore
 
-The `main` volume is backed up as a whole: configuration, secrets (admin login, Stratum V2 authority key, web push keys), the TLS certificate and key, and the database with shares, workers and found blocks. Bitcoin's volumes are never part of it. After a restore neither setup task appears (the Bitcoin ZMQ task only if ZMQ is off there); the pool starts with the restored payout address and admin login.
+The backup copies `main` in full: configuration, secrets (admin login, Stratum V2 authority key, web push keys), the TLS certificate and key, and the database with shares, workers and found blocks. It also copies `startos` to preserve the IPC selection. Bitcoin's volumes are not included. After a restore neither setup task appears (the Bitcoin ZMQ task only if ZMQ is off there); the pool starts with the restored payout address and admin login.
 
 Tested on a test server (backup to a CIFS share, uninstall, restore): the TLS key (SPKI), the Stratum V2 authority key, the admin login and the database came back, and a setting changed after the backup was back at its old value. Two things to know: StartOS leaves a restored service **stopped** until it is started, and it assigns the HTTPS ports of the Web UI and the read-only API anew (the Stratum ports keep their preferred numbers). Bookmarks to the old Web UI port stop working; the Interfaces page shows the new one.
 
@@ -210,7 +213,7 @@ With `DVB_WARPPOOL_PLATFORM=startos` the daemon reports `platform: "startos"` in
 | Page                  | On StartOS                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Admin → Update        | Installed version and a note that the platform installs updates; no "Latest", no update check, no CLI rollback card (as in every container deployment that sets `DVB_WARPPOOL_DEPLOY`). The "Auto-update off" badge in the admin navigation is gone.                                                                    |
-| Admin → Bitcoin Core  | No `bitcoin.conf` editor (as in every container deployment that sets `DVB_WARPPOOL_DEPLOY`). A GBT/IPC choice saved there writes the same `node.template_source` as the action "Bitcoin IPC (experimental)", and the package follows it; `auto` means strict IPC. The fee-delta push (IPC only) can still be set there. |
+| Admin → Bitcoin Core  | No `bitcoin.conf` editor or template-source picker. The fee-delta push (IPC only) can still be set here without changing the StartOS IPC selection. |
 | Admin → Profile       | The uninstall card says to uninstall the service in StartOS. The solar provider "Home Assistant" is not offered.                                                                                                                                                                                                        |
 | Admin → Mining        | The payout hint names the action "Set Payout Address" instead of `config.toml`.                                                                                                                                                                                                                                         |
 | Admin → Notifications | Instead of the shell commands for the push keys: the keys exist, the browser must trust the Root CA.                                                                                                                                                                                                                    |
@@ -234,12 +237,14 @@ architectures: [x86_64, aarch64]
 subcontainers: [warppool-sub]
 volumes:
   main: /warppool
+  startos: not mounted
   bitcoind/public: /mnt/bitcoind (ro)
   bitcoind/main subpath ipc: /mnt/bitcoind-ipc (ro, only with Bitcoin IPC on)
-file_models: [config/config.toml, config/secrets.toml]
+file_models: [config/config.toml, config/secrets.toml, store.json]
 startos_managed_env_vars:
   - DVB_WARPPOOL_DEPLOY
   - DVB_WARPPOOL_PLATFORM
+  - DVB_WARPPOOL_TEMPLATE_SOURCE
   - DVB_WARPPOOL_STRATUM_TLS_LISTEN
   - DVB_WARPPOOL_SV2_LISTEN
   - DVB_WARPPOOL_API_READONLY_LISTEN
