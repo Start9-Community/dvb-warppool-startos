@@ -12,6 +12,13 @@ const dict = {
   Username: 7,
   Password: 8,
 
+  // actions/resetTwoFactor.ts
+  'Reset Two-Factor Login': 58,
+  'Turn off two-factor authentication for the admin pages if you have lost both your authenticator app and your recovery codes. The admin password stays the same.': 59,
+  'Anyone who knows the admin password can then sign in without a second factor. The pool restarts, and your miners reconnect within a few seconds. Turn two-factor authentication on again under Admin → 2FA.': 60,
+  'Two-Factor Login': 61,
+  'Two-factor authentication is turned off when the pool starts. Sign in under Admin with the admin password, then turn it on again under Admin → 2FA.': 62,
+
   // actions/bitcoinIpc.ts
   'Use Bitcoin IPC': 9,
   "Get block templates over Bitcoin's IPC socket instead of over RPC. New work reaches your miners a little faster after each block. While this is on, the pool needs IPC in Bitcoin, does not start without it, and has no GBT fallback for block templates.": 10,

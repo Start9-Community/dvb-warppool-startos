@@ -82,33 +82,54 @@ export const main = sdk.setupMain(async ({ effects }) => {
   // port (3333, 3334, 18336) unless another service holds it; the pool shows
   // these in its "Connect" dialog instead of its own listen ports. A change
   // restarts the pool, which is rare and re-reads everything.
+  const lanAddressesOf = (
+    host: Parameters<Parameters<typeof sdk.host.getOwn>[2] & {}>[0],
+  ) => {
+    const lanAddresses = (internalPort: number, interfaceId: string) =>
+      host?.bindings[internalPort]?.interfaces[
+        interfaceId
+      ]?.addressInfo?.nonLocal.filter({ visibility: 'private' }).hostnames ?? []
+    return {
+      stratum: lanAddresses(stratumPort, stratumInterfaceId),
+      stratumTls: lanAddresses(stratumTlsPort, stratumTlsInterfaceId),
+      sv2: lanAddresses(sv2Port, sv2InterfaceId),
+    }
+  }
   const advertised = await sdk.host
     .getOwn(effects, mainHostId, (host) => {
-      const lanAddresses = (internalPort: number, interfaceId: string) =>
-        host?.bindings[internalPort]?.interfaces[
-          interfaceId
-        ]?.addressInfo?.nonLocal.filter({ visibility: 'private' }).hostnames ??
-        []
-      const stratum = lanAddresses(stratumPort, stratumInterfaceId)
-      const stratumTls = lanAddresses(stratumTlsPort, stratumTlsInterfaceId)
-      const sv2 = lanAddresses(sv2Port, sv2InterfaceId)
-      const lanPort = (addresses: ReturnType<typeof lanAddresses>) =>
+      const { stratum, stratumTls, sv2 } = lanAddressesOf(host)
+      const lanPort = (addresses: typeof stratum) =>
         addresses.find(({ port }) => port !== null)?.port ?? null
       return {
         stratum: lanPort(stratum),
         stratumTls: lanPort(stratumTls),
         sv2: lanPort(sv2),
-        // WarpPool treats unlisted LAN hosts as other pools.
-        lanHosts: [
-          ...new Set(
-            [...stratum, ...stratumTls, ...sv2].map(({ hostname }) => hostname),
-          ),
-        ]
-          .sort()
-          .join(','),
       }
     })
     .const()
+
+  // This server's LAN names and addresses. WarpPool treats unlisted LAN
+  // hosts as other pools and puts these names into its self-signed TLS
+  // certificate. They are read once: an address that goes away for a while
+  // (a cable pulled, a Wi-Fi drop) does not restart the pool and throw its
+  // miners off. Only an address the pool does not know yet restarts it.
+  const lanHostsWatch = sdk.host.getOwn(effects, mainHostId, (host) => {
+    const { stratum, stratumTls, sv2 } = lanAddressesOf(host)
+    return [
+      ...new Set(
+        [...stratum, ...stratumTls, ...sv2].map(({ hostname }) => hostname),
+      ),
+    ].sort()
+  })
+  const lanHosts = (await lanHostsWatch.once()) ?? []
+  const knownHosts = new Set(lanHosts)
+  lanHostsWatch.onChange(async (hosts) => {
+    const added = (hosts ?? []).filter((h) => !knownHosts.has(h))
+    if (added.length === 0) return { cancel: false }
+    console.info(`New LAN address ${added.join(',')}: restarting the pool`)
+    await sdk.restart(effects)
+    return { cancel: true }
+  })
 
   const baseMounts = sdk.Mounts.of()
     .mountVolume({
@@ -168,9 +189,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
   if (advertised?.sv2)
     env.DVB_WARPPOOL_ADVERTISED_SV2_PORT = `${advertised.sv2}`
   // images that know the variable tell another pool in the LAN from this one
-  if (advertised?.lanHosts) {
-    env.DVB_WARPPOOL_LAN_HOSTS = advertised.lanHosts
-    console.info(`DVB_WARPPOOL_LAN_HOSTS=${advertised.lanHosts}`)
+  if (lanHosts.length > 0) {
+    env.DVB_WARPPOOL_LAN_HOSTS = lanHosts.join(',')
+    console.info(`DVB_WARPPOOL_LAN_HOSTS=${env.DVB_WARPPOOL_LAN_HOSTS}`)
   }
 
   return sdk.Daemons.of(effects)
