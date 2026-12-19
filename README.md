@@ -71,7 +71,7 @@ Environment the package sets (the variables the Umbrel app uses, plus the platfo
 
 An image that does not support `DVB_WARPPOOL_PLATFORM` ignores it and behaves like any Docker install. See [What the Web UI hides or words differently](#what-the-web-ui-hides-or-words-differently).
 
-The three `ADVERTISED` variables are set only once StartOS reports a LAN port for the binding.
+The three `ADVERTISED` variables use the bindings' assigned ports even when no LAN address is available.
 
 ## Volume and Data Layout
 
@@ -141,7 +141,7 @@ StartOS serves an HTTP binding to the LAN over HTTPS only, on a port it assigns 
 
 **TLS passthrough, not `addSsl`.** The TLS Stratum port is forwarded as a plain TCP stream and WarpPool terminates TLS itself with its own self-signed certificate (`data/tls/`). Reasons: a miner firmware that pins the pool's public key (dvb-WarpAxe pins the SPKI SHA-256) keeps seeing the same key as on any other WarpPool install; the key is part of the backup and survives a restore to another server; and it does not change when StartOS rotates its own certificates. The fingerprint is shown in the Web UI under Connect.
 
-**Reassigned ports.** StartOS gives each binding its preferred external port unless another service already holds it. `main.ts` reads the ports actually assigned on the LAN and passes them to the daemon as `DVB_WARPPOOL_ADVERTISED_*_PORT`; the Connect dialog then shows those instead of the listen ports. An older image that does not support these variables shows 3333 / 3334 / 18336, which is only wrong where a port was reassigned. The StartOS Interfaces page is always right.
+**Reassigned ports.** StartOS gives each binding its preferred external port unless another service already holds it. `main.ts` reads the ports assigned to the bindings and passes them to the daemon as `DVB_WARPPOOL_ADVERTISED_*_PORT`; the Connect dialog then shows those instead of the listen ports. An older image that does not support these variables shows 3333 / 3334 / 18336, which is only wrong where a port was reassigned. The StartOS Interfaces page is always right.
 
 ## Installation and First-Run Flow
 
