@@ -25,7 +25,7 @@ Unless another service of yours needs block filters, switch off **Compute Compac
 
 ## Connecting miners
 
-Open the service's **Interfaces** page for the exact addresses. The ports are these unless another service on your server already uses one, in which case StartOS assigns a different port and shows it there. **Connect** in the Web UI shows the same addresses, including any port StartOS assigned.
+Copy miner URLs from the service's **Interfaces** page. If StartOS assigns a port other than the default below, use the port shown there. **Connect** in the Web UI uses the browser's hostname, which may not be a Stratum address.
 
 | Protocol            | URL                                  |
 | ------------------- | ------------------------------------ |
