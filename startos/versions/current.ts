@@ -1,75 +1,70 @@
 import { VersionInfo } from '@start9labs/start-sdk'
-import { configToml } from '../fileModels/config.toml'
-import { ipcEnabled, storeJson } from '../fileModels/store.json'
-import { templateSourceForIpc } from '../utils'
 
 const upstreamReleaseNotes =
-  '[1.56.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.56.0) · [1.57.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.57.0)'
+  '[1.58.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.58.0)'
 
 export const current = VersionInfo.of({
-  version: '1.57.0:0',
+  version: '1.58.0:0',
   releaseNotes: {
-    en_US: `Updated dvb-WarpPool to 1.57.0.
+    en_US: `Updated dvb-WarpPool to 1.58.0.
 
-- A calibration button blocked by a missing control key now says where to set it: Admin → Profile → dvb-WarpTune coupling in the pool. The matching field under Add miners → Pool coupling requires dvb-WarpTune 1.57.0 or later.
-- Admin → Update shows the installed version instead of an error. Uninstall through StartOS rather than the pool’s admin pages.
-- The dashboard flags payout addresses that belong to a different network than the Bitcoin node.
-- When the pool has a LAN Stratum address, miners configured for another LAN pool no longer count as mining here.
-- Miner scans no longer log “arp scan failed” when the container has no arp command.
+- New action Reset Two-Factor Login: if both the authenticator app and the recovery codes are lost, the pool switches the admin's two-factor login off at its next start; the admin password stays the same.
+- The self-signed Stratum TLS certificate now contains the server's LAN names and addresses, so firmware that checks the host name accepts the .local name and the IP address. The key fingerprint that miners pin stays the same.
+- A LAN address that goes away no longer restarts the pool; a new one restarts it once.
+- Saving the IPC fee delta under Admin → Bitcoin Core no longer changes the template source.
+- A miner set to one of the pool's IPv6 addresses written in another form (fd00::0059 instead of fd00::59) now counts as mining here.
+- The Devices page shows dvb-WarpTune's verdicts on silent core groups (requires dvb-WarpTune 1.58.0).
+- The instructions now say that Bitcoin IPC is off after installation and what switching it on gains.
 
 Upstream release notes: ${upstreamReleaseNotes}`,
-    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.57.0.
+    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.58.0.
 
-- Un botón de calibración bloqueado por falta de clave de control indica ahora dónde configurarla: Admin → Perfil → Acoplamiento con dvb-WarpTune en el pool. El campo correspondiente en «Añadir mineros» → «Acoplamiento al pool» requiere dvb-WarpTune 1.57.0 o posterior.
-- Admin → Actualización muestra la versión instalada en lugar de un error. Desinstala el servicio desde StartOS, no desde las páginas de administración del pool.
-- El panel avisa si la dirección de pago pertenece a una red distinta de la del nodo Bitcoin.
-- Cuando el pool tiene una dirección Stratum en la red local, los mineros configurados para otro pool de esa red ya no se cuentan en este.
-- La búsqueda de mineros ya no registra «arp scan failed» si el contenedor no dispone del comando arp.
+- Nueva acción «Restablecer la autenticación de dos factores»: si se han perdido tanto la app de autenticación como los códigos de recuperación, el pool desactiva la autenticación de dos factores del administrador en su siguiente arranque; la contraseña de administrador no cambia.
+- El certificado TLS autofirmado de Stratum incluye ahora los nombres y las direcciones del servidor en la red local, de modo que el firmware que comprueba el nombre de host acepta el nombre .local y la dirección IP. La huella de la clave que fijan los mineros sigue siendo la misma.
+- Si desaparece una dirección de la red local, el pool ya no se reinicia; una dirección nueva lo reinicia una sola vez.
+- Guardar el delta de comisión de IPC en Admin → Bitcoin Core ya no cambia la fuente de plantillas de bloque.
+- Un minero configurado con una de las direcciones IPv6 del pool escrita de otra forma (fd00::0059 en lugar de fd00::59) ahora se cuenta como minero de este pool.
+- La página «Dispositivos» muestra los veredictos de dvb-WarpTune sobre los grupos de núcleos en silencio (requiere dvb-WarpTune 1.58.0).
+- Las instrucciones indican ahora que Bitcoin IPC está desactivado tras la instalación y qué se gana al activarlo.
 
 Notas de la versión original: ${upstreamReleaseNotes}`,
-    de_DE: `dvb-WarpPool wurde auf 1.57.0 aktualisiert.
+    de_DE: `dvb-WarpPool wurde auf 1.58.0 aktualisiert.
 
-- Ist ein Einmess-Knopf wegen eines fehlenden Steuerschlüssels gesperrt, zeigt er jetzt, wo der Schlüssel im Pool gesetzt wird: Admin → Profil → dvb-WarpTune-Kopplung. Das passende Feld unter „Miner hinzufügen“ → „Pool-Kopplung“ benötigt dvb-WarpTune 1.57.0 oder neuer.
-- Admin → Update zeigt die installierte Version statt eines Fehlers. Deinstalliert wird über StartOS, nicht über die Admin-Seiten des Pools.
-- Das Dashboard meldet Auszahlungsadressen, die zu einem anderen Netz gehören als der Bitcoin-Knoten.
-- Hat der Pool eine Stratum-Adresse im LAN, zählen Miner, die auf einen anderen Pool im LAN eingestellt sind, nicht mehr zu diesem Pool.
-- Die Minersuche protokolliert kein „arp scan failed“ mehr, wenn der Container kein arp-Kommando hat.
+- Neue Aktion „Zwei-Faktor-Anmeldung zurücksetzen“: Sind Authenticator-App und Wiederherstellungscodes beide verloren, schaltet der Pool beim nächsten Start die Zwei-Faktor-Anmeldung des Admins ab; das Admin-Passwort bleibt gleich.
+- Das selbstsignierte Stratum-TLS-Zertifikat enthält jetzt die LAN-Namen und -Adressen des Servers, sodass Firmware, die den Hostnamen prüft, den .local-Namen und die IP-Adresse akzeptiert. Der Schlüssel-Fingerabdruck, den Miner pinnen, bleibt gleich.
+- Fällt eine LAN-Adresse weg, startet der Pool nicht mehr neu; eine neue Adresse startet ihn einmal neu.
+- Das Speichern des IPC-Gebühren-Deltas unter Admin → Bitcoin Core ändert die Template-Quelle nicht mehr.
+- Ein Miner, der auf eine IPv6-Adresse des Pools in anderer Schreibweise eingestellt ist (fd00::0059 statt fd00::59), zählt jetzt als Miner dieses Pools.
+- Die Seite „Geräte“ zeigt die Urteile von dvb-WarpTune über stumme Kerngruppen (benötigt dvb-WarpTune 1.58.0).
+- Die Anleitung erklärt jetzt, dass Bitcoin IPC nach der Installation aus ist und was das Einschalten bringt.
 
 Upstream-Versionshinweise: ${upstreamReleaseNotes}`,
-    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.57.0.
+    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.58.0.
 
-- Przycisk kalibracji zablokowany przez brak klucza sterującego wskazuje teraz, gdzie go ustawić: Admin → Profile → dvb-WarpTune coupling w poolu. Odpowiednie pole w menu Add miners → Pool coupling wymaga dvb-WarpTune 1.57.0 lub nowszego.
-- Admin → Update pokazuje zainstalowaną wersję zamiast błędu. Usługę odinstalowuje się w StartOS, a nie na stronach administracyjnych poola.
-- Panel ostrzega, gdy adres wypłat należy do innej sieci niż węzeł Bitcoin.
-- Gdy pool ma adres Stratum w sieci lokalnej, koparki ustawione na inny lokalny pool nie są już liczone jako kopiące w tym poolu.
-- Wyszukiwanie koparek nie zapisuje już ostrzeżeń „arp scan failed”, gdy kontener nie ma polecenia arp.
+- Nowa akcja „Zresetuj uwierzytelnianie dwuskładnikowe”: jeśli utracono zarówno aplikację uwierzytelniającą, jak i kody odzyskiwania, pool przy następnym uruchomieniu wyłącza uwierzytelnianie dwuskładnikowe administratora; hasło administratora pozostaje bez zmian.
+- Samopodpisany certyfikat TLS dla Stratum zawiera teraz nazwy i adresy serwera w sieci lokalnej, dzięki czemu firmware sprawdzający nazwę hosta akceptuje nazwę .local i adres IP. Odcisk klucza przypięty w koparkach pozostaje bez zmian.
+- Zniknięcie adresu w sieci lokalnej nie powoduje już ponownego uruchomienia poola; nowy adres uruchamia go ponownie jeden raz.
+- Zapisanie delty opłaty IPC w Admin → Bitcoin Core nie zmienia już źródła szablonów bloków.
+- Koparka ustawiona na jeden z adresów IPv6 poola zapisany w innej postaci (fd00::0059 zamiast fd00::59) jest teraz liczona jako kopiąca w tym poolu.
+- Strona Devices pokazuje werdykty dvb-WarpTune dotyczące milczących grup rdzeni (wymaga dvb-WarpTune 1.58.0).
+- Instrukcja informuje teraz, że połączenie Bitcoin IPC jest po instalacji wyłączone, i wyjaśnia, co daje jego włączenie.
 
 Informacje o wydaniach projektu: ${upstreamReleaseNotes}`,
-    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.57.0.
+    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.58.0.
 
-- Un bouton de calibrage bloqué faute de clé de contrôle indique désormais où la définir : Admin → Profil → Couplage dvb-WarpTune dans le pool. Le champ correspondant sous « Ajouter des mineurs » → « Couplage au pool » nécessite dvb-WarpTune 1.57.0 ou une version ultérieure.
-- Admin → Mise à jour affiche la version installée au lieu d’une erreur. Désinstallez le service depuis StartOS, pas depuis les pages d’administration du pool.
-- Le tableau de bord signale les adresses de paiement appartenant à un autre réseau que le nœud Bitcoin.
-- Si le pool a une adresse Stratum sur le réseau local, les mineurs configurés pour un autre pool de ce réseau ne sont plus comptés dans ce pool.
-- La recherche de mineurs ne journalise plus « arp scan failed » si le conteneur ne dispose pas de la commande arp.
+- Nouvelle action « Réinitialiser l'authentification à deux facteurs » : si l'application d'authentification et les codes de récupération sont tous deux perdus, le pool désactive l'authentification à deux facteurs de l'administrateur à son prochain démarrage ; le mot de passe administrateur reste le même.
+- Le certificat TLS Stratum autosigné contient désormais les noms et adresses du serveur sur le réseau local : un firmware qui vérifie le nom d'hôte accepte ainsi le nom .local et l'adresse IP. L'empreinte de clé épinglée par les mineurs reste la même.
+- La disparition d'une adresse du réseau local ne redémarre plus le pool ; une nouvelle adresse le redémarre une seule fois.
+- Enregistrer le delta de frais IPC sous Admin → Bitcoin Core ne modifie plus la source des modèles de bloc.
+- Un mineur configuré sur l'une des adresses IPv6 du pool écrite sous une autre forme (fd00::0059 au lieu de fd00::59) est désormais compté parmi les mineurs de ce pool.
+- La page « Appareils » affiche les verdicts de dvb-WarpTune sur les groupes de cœurs silencieux (nécessite dvb-WarpTune 1.58.0).
+- Les instructions indiquent désormais que Bitcoin IPC est désactivé après l'installation et ce qu'apporte son activation.
 
 Notes de publication du projet : ${upstreamReleaseNotes}`,
   },
   migrations: {
-    up: async ({ effects }) => {
-      const source = await configToml
-        .read((c) => c.node?.template_source)
-        .once()
-      await storeJson.merge(effects, {
-        useIpc: source === 'ipc' || source === 'auto',
-      })
-    },
-    down: async ({ effects }) => {
-      await configToml.merge(effects, {
-        node: {
-          template_source: templateSourceForIpc(await ipcEnabled.once()),
-        },
-      })
-    },
+    // 1.58.0 changes neither the database nor config.toml.
+    up: async () => {},
+    down: async () => {},
   },
 })

@@ -15,7 +15,7 @@ export const manifest = setupManifest({
     warppool: {
       source: {
         dockerTag:
-          'git.warppool.org/dvb-projekt/dvb-warppool:1.57.0@sha256:4402a55ecabe0b4977d79e1e051d1fe81a80b71024cd3066b67eea74f057ea19',
+          'git.warppool.org/dvb-projekt/dvb-warppool:1.58.0@sha256:2699ad9a22df1282565e16785bdfc2a8729f6c15c457b43e6fb6d0d8ccfb918f',
       },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,

@@ -1,15 +1,11 @@
+import { utils } from '@start9labs/start-sdk'
 import { manifest as bitcoinManifest } from 'bitcoin-core-startos/startos/manifest'
 import { rpcCookieName, rpcVolumeId } from 'bitcoin-core-startos/startos/utils'
 import { checkBitcoind } from './dependencies'
 import { configToml } from './fileModels/config.toml'
 import { ipcEnabled } from './fileModels/store.json'
 import { i18n } from './i18n'
-import {
-  mainHostId,
-  stratumInterfaceId,
-  stratumTlsInterfaceId,
-  sv2InterfaceId,
-} from './interfaces'
+import { mainHostId } from './interfaces'
 import { sdk } from './sdk'
 import {
   apiPort,
@@ -31,6 +27,12 @@ import {
   uiPort,
   volumeMountpoint,
 } from './utils'
+
+const stratumPortEnv = [
+  [stratumPort, 'DVB_WARPPOOL_ADVERTISED_STRATUM_PORT'],
+  [stratumTlsPort, 'DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT'],
+  [sv2Port, 'DVB_WARPPOOL_ADVERTISED_SV2_PORT'],
+] as const
 
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting dvb-WarpPool!'))
@@ -78,36 +80,35 @@ export const main = sdk.setupMain(async ({ effects }) => {
     return { ...config, node: { ...config.node, ...node } }
   })
 
-  // The ports miners really have to use. StartOS hands out the preferred
-  // port (3333, 3334, 18336) unless another service holds it; the pool shows
-  // these in its "Connect" dialog instead of its own listen ports. A change
-  // restarts the pool, which is rare and re-reads everything.
-  const advertised = await sdk.host
-    .getOwn(effects, mainHostId, (host) => {
-      const lanAddresses = (internalPort: number, interfaceId: string) =>
-        host?.bindings[internalPort]?.interfaces[
-          interfaceId
-        ]?.addressInfo?.nonLocal.filter({ visibility: 'private' }).hostnames ??
-        []
-      const stratum = lanAddresses(stratumPort, stratumInterfaceId)
-      const stratumTls = lanAddresses(stratumTlsPort, stratumTlsInterfaceId)
-      const sv2 = lanAddresses(sv2Port, sv2InterfaceId)
-      const lanPort = (addresses: ReturnType<typeof lanAddresses>) =>
-        addresses.find(({ port }) => port !== null)?.port ?? null
-      return {
-        stratum: lanPort(stratum),
-        stratumTls: lanPort(stratumTls),
-        sv2: lanPort(sv2),
-        // WarpPool treats unlisted LAN hosts as other pools.
-        lanHosts: [
-          ...new Set(
-            [...stratum, ...stratumTls, ...sv2].map(({ hostname }) => hostname),
-          ),
-        ]
-          .sort()
-          .join(','),
-      }
-    })
+  const { advertisedPorts, lanHosts } = await sdk.host
+    .getOwn(
+      effects,
+      mainHostId,
+      (host) => {
+        const advertisedPorts: Record<string, string> = {}
+        const lanHosts = new Set<string>()
+        for (const [internalPort, envKey] of stratumPortEnv) {
+          const binding = host?.bindings[internalPort]
+          if (!binding) continue
+          // Each Stratum binding allocates at most one port, independent of LAN availability.
+          const port = binding.net.assignedPort ?? binding.net.assignedSslPort
+          if (port !== null) advertisedPorts[envKey] = String(port)
+          const addresses = utils.filterNonLocal(
+            utils.getEnabledAddresses(binding.addresses),
+          )
+          for (const address of addresses) {
+            if (!address.public) lanHosts.add(address.hostname)
+          }
+        }
+        return { advertisedPorts, lanHosts: [...lanHosts].sort() }
+      },
+      // Losing a LAN address alone does not restart the pool.
+      (running, published) =>
+        utils.deepEqual(running.advertisedPorts, published.advertisedPorts) &&
+        published.lanHosts.every((hostname) =>
+          running.lanHosts.includes(hostname),
+        ),
+    )
     .const()
 
   const baseMounts = sdk.Mounts.of()
@@ -146,6 +147,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   )
 
   const env: Record<string, string> = {
+    ...advertisedPorts,
     // A container deployment, for every image; and which platform, for
     // images that know the variable (the Web UI then words its hints for
     // StartOS and hides what StartOS does itself).
@@ -161,16 +163,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
     env.DVB_WARPPOOL_BITCOIN_DATA_MOUNT = bitcoindIpcMountpoint
     env.APP_BITCOIN_IPC_SOCKET_RELATIVE_PATH = bitcoindIpcSocketName
   }
-  if (advertised?.stratum)
-    env.DVB_WARPPOOL_ADVERTISED_STRATUM_PORT = `${advertised.stratum}`
-  if (advertised?.stratumTls)
-    env.DVB_WARPPOOL_ADVERTISED_STRATUM_TLS_PORT = `${advertised.stratumTls}`
-  if (advertised?.sv2)
-    env.DVB_WARPPOOL_ADVERTISED_SV2_PORT = `${advertised.sv2}`
   // images that know the variable tell another pool in the LAN from this one
-  if (advertised?.lanHosts) {
-    env.DVB_WARPPOOL_LAN_HOSTS = advertised.lanHosts
-    console.info(`DVB_WARPPOOL_LAN_HOSTS=${advertised.lanHosts}`)
+  if (lanHosts.length > 0) {
+    env.DVB_WARPPOOL_LAN_HOSTS = lanHosts.join(',')
+    console.info(`DVB_WARPPOOL_LAN_HOSTS=${env.DVB_WARPPOOL_LAN_HOSTS}`)
   }
 
   return sdk.Daemons.of(effects)
