@@ -25,7 +25,7 @@ Unless another service of yours needs block filters, switch off **Compute Compac
 
 ## Connecting miners
 
-Open the service's **Interfaces** page for the exact addresses. The ports are these unless another service on your server already uses one, in which case StartOS assigns a different port and shows it there. (**Connect** in the Web UI shows the same addresses, except where StartOS had to assign a different port.)
+Copy miner URLs from the service's **Interfaces** page. If StartOS assigns a port other than the default below, use the port shown there. **Connect** in the Web UI uses the browser's hostname, which may not be a Stratum address.
 
 | Protocol            | URL                                  |
 | ------------------- | ------------------------------------ |
@@ -36,7 +36,7 @@ Open the service's **Interfaces** page for the exact addresses. The ports are th
 - **Username**: a Bitcoin address of yours, optionally followed by a dot and a worker name (`bc1q…xyz.garage`). It names the miner in the Web UI; a found block always pays to the payout address you set in StartOS.
 - **Password**: anything (`x`).
 - **Stratum V2** miners also need the pool's authority public key. The Web UI shows it under **Connect**.
-- **TLS**: the pool uses its own self-signed certificate. Most miner firmware accepts it without further steps; firmware that pins the pool's key (such as dvb-WarpAxe) shows a fingerprint you can compare with the one under **Connect**.
+- **TLS**: the pool uses its own self-signed certificate, which names your server's `.local` name and LAN addresses. Most miner firmware accepts it without further steps; firmware that pins the pool's key (such as dvb-WarpAxe) shows a fingerprint you can compare with the one under **Connect**.
 
 Use a LAN address of your server (its `.local` name or IP address) for miners.
 
@@ -52,8 +52,9 @@ The pool runs on the server's internal network, so it cannot find the miners on 
 
 - **Set Payout Address**: change the address that receives the block reward. The pool restarts.
 - **Create Admin Login / Reset Admin Password**: create the admin login or replace its password with a new random one. The pool restarts and open admin sessions are signed out.
+- **Reset Two-Factor Login**: switch off two-factor authentication for the admin pages when the authenticator app and the recovery codes are both lost. The password stays the same and the pool restarts. Turn 2FA on again under **Admin → 2FA**.
 - **One Stratum Port**: let the Stratum V1 port (3333) also take Stratum V1 over TLS and Stratum V2, so every miner can use the same port number, whatever protocol it speaks (`stratum+tcp://`, `stratum+ssl://` or `stratum2+tcp://`). The TLS and V2 ports stay open as well. The same switch is in the Web UI under **Admin → Profile → One port for all protocols**. Switching it restarts the pool.
-- **Bitcoin IPC (experimental)**: get block templates over IPC instead of RPC. You can switch it on only with a compatible Bitcoin package. If IPC is off in Bitcoin, run **Enable IPC** from dvb-WarpPool's tasks. That restarts Bitcoin. If you restore the pool or switch to a Bitcoin package that does not support IPC, use **Bitcoin IPC (experimental)** in the pool's tasks to turn it off, or install a compatible Bitcoin package. With IPC on, the pool never falls back to GBT for block templates. If IPC stops delivering long enough for WarpPool to disconnect miners, **Block Templates** reports that in StartOS. Miners can switch to a fallback pool if they have one configured. **Admin → Health** in the Web UI shows which source the pool is using.
+- **Bitcoin IPC (experimental)**: get block templates over IPC instead of RPC. It is off after installation, and the pool then uses GBT + ZMQ. With IPC on, fresh work reaches your miners a few milliseconds sooner after each new block. You can switch it on only with a compatible Bitcoin package. If IPC is off in Bitcoin, run **Enable IPC** from dvb-WarpPool's tasks. That restarts Bitcoin. If you restore the pool or switch to a Bitcoin package that does not support IPC, use **Bitcoin IPC (experimental)** in the pool's tasks to turn it off, or install a compatible Bitcoin package. With IPC on, the pool never falls back to GBT for block templates. If IPC stops delivering long enough for WarpPool to disconnect miners, **Block Templates** reports that in StartOS. Miners can switch to a fallback pool if they have one configured. **Admin → Health** in the Web UI shows which source the pool is using.
 
 Everything else (difficulty, notifications, miners, electricity price, appearance) is set in the admin pages of the Web UI.
 
