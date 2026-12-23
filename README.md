@@ -180,7 +180,7 @@ Two health checks report whether the pool's own ports are listening, and a third
 
 - **Stratum Server** (`primary`): the Stratum V1 port, 3333 inside the container, is listening. Grace period 30 seconds. It fails while the daemon is starting (opening its database takes a few seconds) and when the daemon has exited; the service log says why. A pool already running when Bitcoin stops keeps listening and passes, but hands out no work until Bitcoin is back (see [Dependencies](#dependencies)).
 - **Web UI** (`ui`): the Web UI port, 18334 inside the container, is listening. It runs only after Stratum Server passes, so a failure with Stratum Server passing points at the HTTP listener itself; check the log for a bind error.
-- **Block Templates** (`templates`): reads WarpPool's own node gate from `/api/overview`. It fails while the gate is closed: no template from the source (GBT or IPC) for `max(node_unhealthy_grace_secs, 3 × job_refresh_secs)`, 10 minutes by default, and the pool is refusing miners. It reads disabled when the gate is turned off in the admin pages, and starting until the first template.
+- **Block Templates** (`templates`): reads WarpPool's own node gate from `/api/overview`. It fails while the gate is closed: no template from the source (GBT or IPC) for `max(node_unhealthy_grace_secs, 3 × job_refresh_secs)`, 10 minutes by default, and the pool is refusing miners. It reads disabled when the gate is turned off in `config.toml` (`[server] node_unhealthy_disconnect = false`), and starting until the first template.
 
 ## Backups and Restore
 
@@ -201,10 +201,10 @@ These are the places where the pool on StartOS behaves differently from a native
 7. **Built-in updater and UPnP** have no use on StartOS; updates come as package updates.
 8. **Browser addresses**: every browser request arrives from the StartOS proxy (`10.0.3.1` on a test server), and the pool does not trust forwarded headers. The audit log shows that one address, and the login throttle (10 tries in 5 minutes per address) is one bucket for all browsers. Stratum connections keep the miner's own address, so bans and per-address limits work.
 9. **Web push**: the browser registers the push service only when it trusts the server's Root CA. The key pair is made at install (see [File Models](#file-models)).
-10. **Time zone**: the container runs in UTC, so the slots of a time-of-use tariff are read as UTC.
+10. **Time zone**: the container runs in UTC. The slots of a time-of-use tariff are read in `[mining.electricity] timezone`, which the admin page shows under the tariff and offers from the browser there ("Use … now", "Change"; while there are no slots yet, the first saved tariff writes it by itself); without the key they are read as UTC. The package sets no zone itself.
 11. **Settings that need environment variables** cannot be made: the solar provider "Home Assistant" (URL and token) and the secret of a signed outbound webhook. The Web UI does not offer Home Assistant on StartOS.
 12. **`.local` names of miners** do not resolve in the container (no mDNS); miners are registered by IP address.
-13. **The read-only API** (for WarpTune and other tools on the LAN) is reachable only over HTTPS with a certificate from the server's Root CA. Whether WarpTune works against it is not tested yet.
+13. **The read-only API** (for WarpTune and other tools on the LAN) is reachable only over HTTPS with a certificate from the server's Root CA. dvb-WarpTune on another computer cannot read it: it does not accept a certificate from the server's own root CA.
 14. **Bitcoin IPC** needs a Bitcoin build that offers the mining interface, and is experimental there.
 
 ### What the Web UI hides or words differently
