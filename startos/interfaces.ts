@@ -108,7 +108,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     name: i18n('Stratum V2'),
     id: sv2InterfaceId,
     description: i18n(
-      'For Stratum V2 miners, using stratum2+tcp://. The authority public key is shown in the Web UI under Connect.',
+      'For Stratum V2 miners, using stratum2+tcp://. The authority public key is shown in the Web UI under “How to connect your miner”.',
     ),
     type: 'api',
     masked: false,

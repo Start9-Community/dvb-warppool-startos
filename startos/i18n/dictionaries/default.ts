@@ -51,7 +51,7 @@ const dict = {
   'Stratum V1 (TLS)': 28,
   'Encrypted Stratum V1, using stratum+ssl://. The certificate is self-signed by the pool.': 29,
   'Stratum V2': 30,
-  'For Stratum V2 miners, using stratum2+tcp://. The authority public key is shown in the Web UI under Connect.': 31,
+  'For Stratum V2 miners, using stratum2+tcp://. The authority public key is shown in the Web UI under “How to connect your miner”.': 31,
   'Read-only API': 32,
   'Pool statistics as JSON, read-only and without login, for tools such as dvb-WarpTune': 33,
 

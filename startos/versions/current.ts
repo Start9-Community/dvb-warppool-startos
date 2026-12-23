@@ -1,69 +1,64 @@
 import { VersionInfo } from '@start9labs/start-sdk'
 
 const upstreamReleaseNotes =
-  '[1.58.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.58.0)'
+  '[1.59.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.59.0)'
 
 export const current = VersionInfo.of({
-  version: '1.58.0:0',
+  version: '1.59.0:0',
   releaseNotes: {
-    en_US: `Updated dvb-WarpPool to 1.58.0.
+    en_US: `Updated dvb-WarpPool to 1.59.0, a security release. Updating is recommended.
 
-- New action Reset Two-Factor Login: if both the authenticator app and the recovery codes are lost, the pool switches the admin's two-factor login off at its next start; the admin password stays the same.
-- The self-signed Stratum TLS certificate now contains the server's LAN names and addresses, so firmware that checks the host name accepts the .local name and the IP address. The key fingerprint that miners pin stays the same.
-- A LAN address that goes away no longer restarts the pool; a new one restarts it once.
-- Saving the IPC fee delta under Admin → Bitcoin Core no longer changes the template source.
-- A miner set to one of the pool's IPv6 addresses written in another form (fd00::0059 instead of fd00::59) now counts as mining here.
-- The Devices page shows dvb-WarpTune's verdicts on silent core groups (requires dvb-WarpTune 1.58.0).
-- The instructions now say that Bitcoin IPC is off after installation and what switching it on gains.
+- Security: closes the findings of an external review. The release notes linked below list them.
+- API tokens with the scope read no longer reach the admin API. A script that reads /api/admin/* needs an admin token.
+- With the Devices tab hidden, /metrics gives the figures of individual miners only with a read token.
+- The times of a time-of-use tariff can have their own time zone: Admin → Profile offers your browser's ("Use … now"). If you entered the times in UTC so far, change them to local time after setting the zone.
+- The energy display can count every device in the house, not only the miners on this pool (Admin → Profile, off by default).
+- Numbers and dates follow the language of the page, and every page fits a phone screen.
 
 Upstream release notes: ${upstreamReleaseNotes}`,
-    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.58.0.
+    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.59.0, una versión de seguridad. Se recomienda actualizar.
 
-- Nueva acción «Restablecer la autenticación de dos factores»: si se han perdido tanto la app de autenticación como los códigos de recuperación, el pool desactiva la autenticación de dos factores del administrador en su siguiente arranque; la contraseña de administrador no cambia.
-- El certificado TLS autofirmado de Stratum incluye ahora los nombres y las direcciones del servidor en la red local, de modo que el firmware que comprueba el nombre de host acepta el nombre .local y la dirección IP. La huella de la clave que fijan los mineros sigue siendo la misma.
-- Si desaparece una dirección de la red local, el pool ya no se reinicia; una dirección nueva lo reinicia una sola vez.
-- Guardar el delta de comisión de IPC en Admin → Bitcoin Core ya no cambia la fuente de plantillas de bloque.
-- Un minero configurado con una de las direcciones IPv6 del pool escrita de otra forma (fd00::0059 en lugar de fd00::59) ahora se cuenta como minero de este pool.
-- La página «Dispositivos» muestra los veredictos de dvb-WarpTune sobre los grupos de núcleos en silencio (requiere dvb-WarpTune 1.58.0).
-- Las instrucciones indican ahora que Bitcoin IPC está desactivado tras la instalación y qué se gana al activarlo.
+- Seguridad: corrige los hallazgos de una revisión externa. Se detallan en las notas de la versión enlazadas abajo.
+- Los tokens de API con el permiso read ya no acceden a la API de administración. Un script que lea /api/admin/* necesita un token admin.
+- Con la pestaña «Dispositivos» oculta, /metrics solo muestra los datos de cada minero con un token read.
+- Las franjas de una tarifa horaria pueden tener su propia zona horaria: Admin → Perfil ofrece la de tu navegador («Usar … ahora»). Si hasta ahora introducías las horas en UTC, cámbialas a la hora local después de fijar la zona.
+- El consumo de energía puede incluir todos los dispositivos de la casa, no solo los mineros de este pool (Admin → Perfil, desactivado de forma predeterminada).
+- Los números y las fechas siguen el idioma de la página, y todas las páginas caben en la pantalla de un móvil.
 
 Notas de la versión original: ${upstreamReleaseNotes}`,
-    de_DE: `dvb-WarpPool wurde auf 1.58.0 aktualisiert.
+    de_DE: `dvb-WarpPool wurde auf 1.59.0 aktualisiert, ein Sicherheits-Release. Das Update wird empfohlen.
 
-- Neue Aktion „Zwei-Faktor-Anmeldung zurücksetzen“: Sind Authenticator-App und Wiederherstellungscodes beide verloren, schaltet der Pool beim nächsten Start die Zwei-Faktor-Anmeldung des Admins ab; das Admin-Passwort bleibt gleich.
-- Das selbstsignierte Stratum-TLS-Zertifikat enthält jetzt die LAN-Namen und -Adressen des Servers, sodass Firmware, die den Hostnamen prüft, den .local-Namen und die IP-Adresse akzeptiert. Der Schlüssel-Fingerabdruck, den Miner pinnen, bleibt gleich.
-- Fällt eine LAN-Adresse weg, startet der Pool nicht mehr neu; eine neue Adresse startet ihn einmal neu.
-- Das Speichern des IPC-Gebühren-Deltas unter Admin → Bitcoin Core ändert die Template-Quelle nicht mehr.
-- Ein Miner, der auf eine IPv6-Adresse des Pools in anderer Schreibweise eingestellt ist (fd00::0059 statt fd00::59), zählt jetzt als Miner dieses Pools.
-- Die Seite „Geräte“ zeigt die Urteile von dvb-WarpTune über stumme Kerngruppen (benötigt dvb-WarpTune 1.58.0).
-- Die Anleitung erklärt jetzt, dass Bitcoin IPC nach der Installation aus ist und was das Einschalten bringt.
+- Sicherheit: Die Funde einer externen Prüfung sind behoben. Die unten verlinkten Versionshinweise führen sie auf.
+- API-Tokens mit dem Recht read erreichen die Admin-API nicht mehr. Ein Skript, das /api/admin/* liest, braucht einen admin-Token.
+- Ist der Tab „Geräte“ ausgeblendet, gibt /metrics die Werte einzelner Miner nur noch mit einem read-Token aus.
+- Die Zeiten eines zeitvariablen Tarifs können eine eigene Zeitzone haben: Admin → Profil bietet die deines Browsers an („… jetzt verwenden“). Hast du die Zeiten bisher in UTC eingetragen, stelle sie nach dem Setzen der Zeitzone auf Ortszeit um.
+- Die Energieanzeige kann alle Geräte im Haus zählen, nicht nur die Miner an diesem Pool (Admin → Profil, standardmäßig aus).
+- Zahlen und Datumsangaben folgen der Sprache der Seite, und jede Seite passt auf den Handybildschirm.
 
 Upstream-Versionshinweise: ${upstreamReleaseNotes}`,
-    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.58.0.
+    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.59.0. To wydanie bezpieczeństwa, aktualizacja jest zalecana.
 
-- Nowa akcja „Zresetuj uwierzytelnianie dwuskładnikowe”: jeśli utracono zarówno aplikację uwierzytelniającą, jak i kody odzyskiwania, pool przy następnym uruchomieniu wyłącza uwierzytelnianie dwuskładnikowe administratora; hasło administratora pozostaje bez zmian.
-- Samopodpisany certyfikat TLS dla Stratum zawiera teraz nazwy i adresy serwera w sieci lokalnej, dzięki czemu firmware sprawdzający nazwę hosta akceptuje nazwę .local i adres IP. Odcisk klucza przypięty w koparkach pozostaje bez zmian.
-- Zniknięcie adresu w sieci lokalnej nie powoduje już ponownego uruchomienia poola; nowy adres uruchamia go ponownie jeden raz.
-- Zapisanie delty opłaty IPC w Admin → Bitcoin Core nie zmienia już źródła szablonów bloków.
-- Koparka ustawiona na jeden z adresów IPv6 poola zapisany w innej postaci (fd00::0059 zamiast fd00::59) jest teraz liczona jako kopiąca w tym poolu.
-- Strona Devices pokazuje werdykty dvb-WarpTune dotyczące milczących grup rdzeni (wymaga dvb-WarpTune 1.58.0).
-- Instrukcja informuje teraz, że połączenie Bitcoin IPC jest po instalacji wyłączone, i wyjaśnia, co daje jego włączenie.
+- Bezpieczeństwo: usunięto problemy wykryte podczas zewnętrznego przeglądu. Ich lista znajduje się w informacjach o wydaniu, do których link jest poniżej.
+- Tokeny API z uprawnieniem read nie mają już dostępu do API administratora. Skrypt odczytujący /api/admin/* potrzebuje tokenu admin.
+- Gdy karta Devices jest ukryta, /metrics podaje dane poszczególnych koparek tylko z tokenem read.
+- Godziny taryfy strefowej mogą mieć własną strefę czasową: Admin → Profile proponuje strefę przeglądarki („Use … now”). Jeśli godziny były dotąd wpisane w UTC, po ustawieniu strefy zmień je na czas lokalny.
+- Wskazania energii mogą obejmować wszystkie urządzenia w domu, a nie tylko koparki tej puli (Admin → Profile, domyślnie wyłączone).
+- Liczby i daty są zapisywane zgodnie z językiem strony, a każda strona mieści się na ekranie telefonu.
 
 Informacje o wydaniach projektu: ${upstreamReleaseNotes}`,
-    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.58.0.
+    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.59.0, une version de sécurité. La mise à jour est recommandée.
 
-- Nouvelle action « Réinitialiser l'authentification à deux facteurs » : si l'application d'authentification et les codes de récupération sont tous deux perdus, le pool désactive l'authentification à deux facteurs de l'administrateur à son prochain démarrage ; le mot de passe administrateur reste le même.
-- Le certificat TLS Stratum autosigné contient désormais les noms et adresses du serveur sur le réseau local : un firmware qui vérifie le nom d'hôte accepte ainsi le nom .local et l'adresse IP. L'empreinte de clé épinglée par les mineurs reste la même.
-- La disparition d'une adresse du réseau local ne redémarre plus le pool ; une nouvelle adresse le redémarre une seule fois.
-- Enregistrer le delta de frais IPC sous Admin → Bitcoin Core ne modifie plus la source des modèles de bloc.
-- Un mineur configuré sur l'une des adresses IPv6 du pool écrite sous une autre forme (fd00::0059 au lieu de fd00::59) est désormais compté parmi les mineurs de ce pool.
-- La page « Appareils » affiche les verdicts de dvb-WarpTune sur les groupes de cœurs silencieux (nécessite dvb-WarpTune 1.58.0).
-- Les instructions indiquent désormais que Bitcoin IPC est désactivé après l'installation et ce qu'apporte son activation.
+- Sécurité : les problèmes relevés par un audit externe sont corrigés. Les notes de publication en lien ci-dessous les détaillent.
+- Les jetons d'API de portée read n'accèdent plus à l'API d'administration. Un script qui lit /api/admin/* a besoin d'un jeton admin.
+- Quand l'onglet « Appareils » est masqué, /metrics ne donne les valeurs de chaque mineur qu'avec un jeton read.
+- Les plages d'un tarif horaire peuvent avoir leur propre fuseau horaire : Admin → Profil propose celui de votre navigateur (« Utiliser … maintenant »). Si vous saisissiez jusqu'ici les heures en UTC, passez-les en heure locale après avoir défini le fuseau.
+- L'affichage de l'énergie peut compter tous les appareils de la maison, et pas seulement les mineurs de ce pool (Admin → Profil, désactivé par défaut).
+- Les nombres et les dates suivent la langue de la page, et chaque page tient sur l'écran d'un téléphone.
 
 Notes de publication du projet : ${upstreamReleaseNotes}`,
   },
   migrations: {
-    // 1.58.0 changes neither the database nor config.toml.
+    // 1.59.0 changes neither the database schema nor existing keys in config.toml.
     up: async () => {},
     down: async () => {},
   },

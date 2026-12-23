@@ -2,6 +2,7 @@
 
 ## Documentation
 
+- [User manual for StartOS](https://docs.warppool.org/startos-guide.html) — setup, actions, interfaces and backups on StartOS, step by step
 - [User manual](https://docs.warppool.org/general-guide.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/manual-src/general-manual-en.html)) — the operator's manual for the Web UI: dashboard, devices, admin pages
 - [Configuration reference](https://docs.warppool.org/configuration-reference.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/configuration-reference.md)) — every setting the admin pages write
 - [Setup health checks](https://docs.warppool.org/health-checks.html) ([source](https://git.warppool.org/dvb-projekt/dvb-WarpPool/src/branch/main/docs/book/src/health-checks.md)) — what each warning under Admin → Health means
@@ -25,7 +26,7 @@ Unless another service of yours needs block filters, switch off **Compute Compac
 
 ## Connecting miners
 
-Copy miner URLs from the service's **Interfaces** page. If StartOS assigns a port other than the default below, use the port shown there. **Connect** in the Web UI uses the browser's hostname, which may not be a Stratum address.
+Copy miner URLs from the service's **Interfaces** page. If StartOS assigns a port other than the default below, use the port shown there. **How to connect your miner** in the Web UI uses the browser's hostname, which may not be a Stratum address.
 
 | Protocol            | URL                                  |
 | ------------------- | ------------------------------------ |
@@ -35,8 +36,8 @@ Copy miner URLs from the service's **Interfaces** page. If StartOS assigns a por
 
 - **Username**: a Bitcoin address of yours, optionally followed by a dot and a worker name (`bc1q…xyz.garage`). It names the miner in the Web UI; a found block always pays to the payout address you set in StartOS.
 - **Password**: anything (`x`).
-- **Stratum V2** miners also need the pool's authority public key. The Web UI shows it under **Connect**.
-- **TLS**: the pool uses its own self-signed certificate, which names your server's `.local` name and LAN addresses. Most miner firmware accepts it without further steps; firmware that pins the pool's key (such as dvb-WarpAxe) shows a fingerprint you can compare with the one under **Connect**.
+- **Stratum V2** miners also need the pool's authority public key. The Web UI shows it under **How to connect your miner**.
+- **TLS**: the pool uses its own self-signed certificate, which names your server's `.local` name and LAN addresses. Firmware that pins the pool's key (such as dvb-WarpAxe) shows a fingerprint you can compare with the one in the Web UI under **How to connect your miner**. Firmware with a custom-CA option needs the certificate file from the same place. Firmware that only trusts its built-in CAs cannot use this port.
 
 Use a LAN address of your server (its `.local` name or IP address) for miners.
 
@@ -74,7 +75,7 @@ The manual describes dvb-WarpPool for every platform. On StartOS nearly all of i
 | Keys for background push (**Admin → Notifications**)                          | The service creates them. The browser must trust your server's Root CA, as for every StartOS service.                                                                                                                                                                                           |
 | Solar provider **Home Assistant**                                             | Not available. **Generic HTTP** reads a source on your LAN.                                                                                                                                                                                                                                     |
 | Audit log and login lock by browser address                                   | Every browser reaches the pool through StartOS and arrives with the same internal address. The audit log cannot tell browsers apart, and after ten login attempts within five minutes the login is locked for every browser until those five minutes are over. Miners keep their own addresses. |
-| Times of a time-of-use electricity tariff                                     | Enter them in UTC.                                                                                                                                                                                                                                                                              |
+| Times of a time-of-use electricity tariff                                     | Read in the time zone shown under the tariff (**Admin → Profile**). Take your browser's zone there with **Use … now**; times you had entered in UTC then need changing to local time.                                                                                                           |
 
 Some hints in the Web UI name commands or files of an installation without StartOS (`systemctl`, `dvb-warppool-cli`, `config.toml`). On StartOS they do not apply; where an action above covers the setting, use the action.
 
