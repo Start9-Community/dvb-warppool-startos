@@ -1,64 +1,59 @@
 import { VersionInfo } from '@start9labs/start-sdk'
 
 const upstreamReleaseNotes =
-  '[1.59.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.59.0)'
+  '[1.60.0](https://git.warppool.org/dvb-projekt/dvb-WarpPool/releases/tag/v1.60.0)'
 
 export const current = VersionInfo.of({
-  version: '1.59.0:0',
+  version: '1.60.0:0',
   releaseNotes: {
-    en_US: `Updated dvb-WarpPool to 1.59.0, a security release. Updating is recommended.
+    en_US: `Updated dvb-WarpPool to 1.60.0. Updating is recommended, and soon if strangers mine on your pool.
 
-- Security: closes the findings of an external review. The release notes linked below list them.
-- API tokens with the scope read no longer reach the admin API. A script that reads /api/admin/* needs an admin token.
-- With the Devices tab hidden, /metrics gives the figures of individual miners only with a read token.
-- The times of a time-of-use tariff can have their own time zone: Admin → Profile offers your browser's ("Use … now"). If you entered the times in UTC so far, change them to local time after setting the zone.
-- The energy display can count every device in the house, not only the miners on this pool (Admin → Profile, off by default).
-- Numbers and dates follow the language of the page, and every page fits a phone screen.
+- Security hardening: stricter limits per client, for Stratum V2 as well as V1.
+- A restart or an update disconnects the miners first, so their last shares are counted, and a block found at the last moment still reaches your node.
+- Shares are written to the database in batches, which is easier on the disk.
+- A new Stratum V2 worker from a public IP address appears on the Workers page with its first accepted share.
+- Only if you have set max_connections_per_ip in config.toml: it now holds for Stratum V2 too, counted apart from V1. Raise it if more V2 connections than that come from one address.
 
 Upstream release notes: ${upstreamReleaseNotes}`,
-    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.59.0, una versión de seguridad. Se recomienda actualizar.
+    es_ES: `dvb-WarpPool se ha actualizado a la versión 1.60.0. Se recomienda actualizar, y cuanto antes si en tu pool minan desconocidos.
 
-- Seguridad: corrige los hallazgos de una revisión externa. Se detallan en las notas de la versión enlazadas abajo.
-- Los tokens de API con el permiso read ya no acceden a la API de administración. Un script que lea /api/admin/* necesita un token admin.
-- Con la pestaña «Dispositivos» oculta, /metrics solo muestra los datos de cada minero con un token read.
-- Las franjas de una tarifa horaria pueden tener su propia zona horaria: Admin → Perfil ofrece la de tu navegador («Usar … ahora»). Si hasta ahora introducías las horas en UTC, cámbialas a la hora local después de fijar la zona.
-- El consumo de energía puede incluir todos los dispositivos de la casa, no solo los mineros de este pool (Admin → Perfil, desactivado de forma predeterminada).
-- Los números y las fechas siguen el idioma de la página, y todas las páginas caben en la pantalla de un móvil.
+- Refuerzo de la seguridad: límites más estrictos por cliente, tanto en Stratum V2 como en V1.
+- Al reiniciar o actualizar, el pool desconecta primero los mineros: sus últimos shares se cuentan y un bloque encontrado en el último momento llega igualmente a tu nodo.
+- Los shares se escriben en la base de datos por lotes, lo que reduce la carga del disco.
+- Un worker nuevo de Stratum V2 con dirección IP pública aparece en la página «Workers» con su primer share aceptado.
+- Solo si has definido max_connections_per_ip en config.toml: ahora se aplica también a Stratum V2, y se cuenta aparte de V1. Auméntalo si desde una misma dirección llegan más conexiones V2 que ese valor.
 
 Notas de la versión original: ${upstreamReleaseNotes}`,
-    de_DE: `dvb-WarpPool wurde auf 1.59.0 aktualisiert, ein Sicherheits-Release. Das Update wird empfohlen.
+    de_DE: `dvb-WarpPool wurde auf 1.60.0 aktualisiert. Das Update wird empfohlen, und zwar bald, wenn Fremde an deinem Pool minen.
 
-- Sicherheit: Die Funde einer externen Prüfung sind behoben. Die unten verlinkten Versionshinweise führen sie auf.
-- API-Tokens mit dem Recht read erreichen die Admin-API nicht mehr. Ein Skript, das /api/admin/* liest, braucht einen admin-Token.
-- Ist der Tab „Geräte“ ausgeblendet, gibt /metrics die Werte einzelner Miner nur noch mit einem read-Token aus.
-- Die Zeiten eines zeitvariablen Tarifs können eine eigene Zeitzone haben: Admin → Profil bietet die deines Browsers an („… jetzt verwenden“). Hast du die Zeiten bisher in UTC eingetragen, stelle sie nach dem Setzen der Zeitzone auf Ortszeit um.
-- Die Energieanzeige kann alle Geräte im Haus zählen, nicht nur die Miner an diesem Pool (Admin → Profil, standardmäßig aus).
-- Zahlen und Datumsangaben folgen der Sprache der Seite, und jede Seite passt auf den Handybildschirm.
+- Mehr Sicherheit: strengere Grenzen je Client, für Stratum V2 ebenso wie für V1.
+- Bei einem Neustart oder Update trennt der Pool zuerst die Miner. So zählen ihre letzten Shares, und ein im letzten Moment gefundener Block erreicht deinen Node trotzdem.
+- Shares werden gebündelt in die Datenbank geschrieben, das schont die Festplatte.
+- Ein neuer Stratum-V2-Worker mit öffentlicher IP-Adresse erscheint auf der Seite „Workers“ mit seinem ersten angenommenen Share.
+- Nur wenn du max_connections_per_ip in config.toml gesetzt hast: Der Wert gilt jetzt auch für Stratum V2, getrennt von V1 gezählt. Erhöhe ihn, wenn von einer Adresse mehr V2-Verbindungen kommen, als er erlaubt.
 
 Upstream-Versionshinweise: ${upstreamReleaseNotes}`,
-    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.59.0. To wydanie bezpieczeństwa, aktualizacja jest zalecana.
+    pl_PL: `Zaktualizowano dvb-WarpPool do wersji 1.60.0. Aktualizacja jest zalecana, a jeśli w Twojej puli kopią obce osoby, warto ją zainstalować jak najszybciej.
 
-- Bezpieczeństwo: usunięto problemy wykryte podczas zewnętrznego przeglądu. Ich lista znajduje się w informacjach o wydaniu, do których link jest poniżej.
-- Tokeny API z uprawnieniem read nie mają już dostępu do API administratora. Skrypt odczytujący /api/admin/* potrzebuje tokenu admin.
-- Gdy karta Devices jest ukryta, /metrics podaje dane poszczególnych koparek tylko z tokenem read.
-- Godziny taryfy strefowej mogą mieć własną strefę czasową: Admin → Profile proponuje strefę przeglądarki („Use … now”). Jeśli godziny były dotąd wpisane w UTC, po ustawieniu strefy zmień je na czas lokalny.
-- Wskazania energii mogą obejmować wszystkie urządzenia w domu, a nie tylko koparki tej puli (Admin → Profile, domyślnie wyłączone).
-- Liczby i daty są zapisywane zgodnie z językiem strony, a każda strona mieści się na ekranie telefonu.
+- Wzmocnione zabezpieczenia: surowsze limity na klienta, zarówno dla Stratum V2, jak i V1.
+- Przy ponownym uruchomieniu lub aktualizacji pula najpierw rozłącza koparki, więc ich ostatnie udziały zostają zaliczone, a blok znaleziony w ostatniej chwili i tak trafia do Twojego węzła.
+- Udziały są zapisywane w bazie danych partiami, co mniej obciąża dysk.
+- Nowy worker Stratum V2 z publicznego adresu IP pojawia się na stronie Workers wraz z pierwszym przyjętym udziałem.
+- Tylko jeśli w config.toml ustawiono max_connections_per_ip: limit obowiązuje teraz także dla Stratum V2 i jest liczony osobno od V1. Zwiększ go, jeśli z jednego adresu przychodzi więcej połączeń V2, niż pozwala ten limit.
 
 Informacje o wydaniach projektu: ${upstreamReleaseNotes}`,
-    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.59.0, une version de sécurité. La mise à jour est recommandée.
+    fr_FR: `dvb-WarpPool a été mis à jour vers la version 1.60.0. La mise à jour est recommandée, et sans tarder si des inconnus minent sur votre pool.
 
-- Sécurité : les problèmes relevés par un audit externe sont corrigés. Les notes de publication en lien ci-dessous les détaillent.
-- Les jetons d'API de portée read n'accèdent plus à l'API d'administration. Un script qui lit /api/admin/* a besoin d'un jeton admin.
-- Quand l'onglet « Appareils » est masqué, /metrics ne donne les valeurs de chaque mineur qu'avec un jeton read.
-- Les plages d'un tarif horaire peuvent avoir leur propre fuseau horaire : Admin → Profil propose celui de votre navigateur (« Utiliser … maintenant »). Si vous saisissiez jusqu'ici les heures en UTC, passez-les en heure locale après avoir défini le fuseau.
-- L'affichage de l'énergie peut compter tous les appareils de la maison, et pas seulement les mineurs de ce pool (Admin → Profil, désactivé par défaut).
-- Les nombres et les dates suivent la langue de la page, et chaque page tient sur l'écran d'un téléphone.
+- Sécurité renforcée : des limites plus strictes par client, pour Stratum V2 comme pour V1.
+- Lors d'un redémarrage ou d'une mise à jour, le pool déconnecte d'abord les mineurs : leurs dernières shares sont comptées, et un bloc trouvé au dernier moment atteint quand même votre nœud.
+- Les shares sont écrites par lots dans la base de données, ce qui ménage le disque.
+- Un nouveau worker Stratum V2 venant d'une adresse IP publique apparaît sur la page « Workers » avec sa première share acceptée.
+- Seulement si vous avez défini max_connections_per_ip dans config.toml : la limite vaut désormais aussi pour Stratum V2, comptée à part de V1. Augmentez-la si une même adresse ouvre plus de connexions V2 que cette limite.
 
 Notes de publication du projet : ${upstreamReleaseNotes}`,
   },
   migrations: {
-    // 1.59.0 changes neither the database schema nor existing keys in config.toml.
+    // 1.60.0 changes neither the database schema nor existing keys in config.toml.
     up: async () => {},
     down: async () => {},
   },
